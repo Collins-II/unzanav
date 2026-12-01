@@ -145,8 +145,8 @@ function LocateButton({ location }: { location: UserLocationMarkerType | null })
       type="button"
       aria-label="Centre on my location"
       disabled={!location}
-      onClick={() => location && map.flyTo([location.lat, location.lng], 18, { duration: 0.8 })}
-      className="absolute right-4 top-24 z-[1000] flex h-11 w-11 items-center justify-center rounded-full bg-white text-emerald-700 shadow-lg disabled:text-gray-400"
+      onClick={() => location && map.flyTo([location.lat, location.lng], 19, { duration: 0.6 })}
+      className="absolute right-4 top-24 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-700 shadow-lg hover:shadow-xl transition-shadow disabled:text-gray-300 disabled:cursor-not-allowed active:scale-95"
     >
       <Crosshair className="h-5 w-5" />
     </button>
@@ -159,12 +159,12 @@ function UserLocationMarker({ location }: { location: UserLocationMarkerType }) 
       <CircleMarker
         center={[location.lat, location.lng]}
         radius={Math.max(12, Math.min(location.accuracy / 5, 50))}
-        pathOptions={{ color: '#4ade80', fillColor: '#4ade80', fillOpacity: 0.15, weight: 1.5, dashArray: '4 4' }}
+        pathOptions={{ color: '#10b981', fillColor: '#10b981', fillOpacity: 0.1, weight: 2, dashArray: '5 3' }}
       />
       <CircleMarker
         center={[location.lat, location.lng]}
-        radius={8}
-        pathOptions={{ color: '#ffffff', fillColor: '#008236', fillOpacity: 0.95, weight: 3 }}
+        radius={9}
+        pathOptions={{ color: '#ffffff', fillColor: '#008236', fillOpacity: 1, weight: 3 }}
       >
         <Popup>
           <div className="space-y-1 text-sm">
@@ -316,9 +316,9 @@ export default function Map({
             positions={routePoints}
             pathOptions={{
               color: '#008236',
-              weight: 6,
-              opacity: 0.9,
-              dashArray: route?.source === 'straight' ? '2 10' : undefined,
+              weight: 7,
+              opacity: 0.95,
+              dashArray: route?.source === 'straight' ? '5 8' : undefined,
               lineCap: 'round',
               lineJoin: 'round',
             }}
@@ -333,12 +333,13 @@ export default function Map({
               key={room.id}
               center={[room.lat, room.lng]}
               eventHandlers={{ click: () => onSelect?.(room.id) }}
-              radius={16}
+              radius={20}
               pathOptions={{
                 color: room.available === false ? '#f59e0b' : '#008236',
-                fillColor: room.available === false ? '#f59e0b' : '#86efac',
-                fillOpacity: 0.95,
-                weight: 3,
+                fillColor: room.available === false ? '#fcd34d' : '#10b981',
+                fillOpacity: 1,
+                weight: 4,
+                opacity: 1,
               }}
             >
               <Popup>

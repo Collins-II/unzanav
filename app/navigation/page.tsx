@@ -301,7 +301,23 @@ function NavigationContent() {
               />
             </div>
 
-            <div className="mb-5 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 sm:rounded-2xl sm:p-2">
+            <div className="mb-5 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 sm:rounded-2xl sm:p-2 relative">
+              {/* Route instruction overlay (Uber-like) */}
+              {steps.length > 0 && activeIndex < steps.length && (
+                <div className="absolute top-4 left-4 right-4 z-10 bg-white rounded-lg shadow-lg p-3 border border-slate-200">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white text-sm font-semibold">
+                      {activeIndex + 1}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-900">{steps[activeIndex]?.instruction}</p>
+                      {nextManeuverIn !== null && (
+                        <p className="text-xs text-slate-500 mt-0.5">In {formatMeters(nextManeuverIn)}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
               <Map
                 destination={selected ? { id: selected.id, name: selected.name, lat: selected.lat, lng: selected.lng, tag: selected.type } : undefined}
                 markers={mapMarkers}
@@ -310,6 +326,7 @@ function NavigationContent() {
                 onRoute={setRouteInfo}
                 onSelect={(id) => router.push(`/navigation?id=${encodeURIComponent(id)}`)}
                 profile={mode === 'cycling' ? 'bike' : 'foot'}
+                hideUnselectedMarkers={true}
               />
             </div>
 

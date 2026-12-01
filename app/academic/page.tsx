@@ -5,7 +5,7 @@ import { Book, Download, AlertCircle } from 'lucide-react';
 import { AnimatedCard, FadeIn } from '@/components/ui/AnimatedCard';
 import { StatsGridSkeleton, TableSkeleton } from '@/components/ui/LoadingSkeletons';
 import { Badge, EmptyState, Loader } from '@/components/ui/UtilityComponents';
-import { useToast } from '@/components/ui/Toast';
+import { useToast } from '@/components/notifications/Toast';
 
 interface AcademicRecord {
   semester: string;

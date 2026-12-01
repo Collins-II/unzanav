@@ -6,7 +6,7 @@ import { SearchIcon, Filter } from 'lucide-react';
 import { AnimatedCard, AnimatedList, AnimatedButton } from '@/components/ui/AnimatedCard';
 import { StudentGridSkeleton, PageHeaderSkeleton } from '@/components/ui/LoadingSkeletons';
 import { Pagination, EmptyState, Badge } from '@/components/ui/UtilityComponents';
-import { useToast } from '@/components/ui/Toast';
+import { useToast } from '@/components/notifications/Toast';
 
 interface StudentProfile {
   studentId: string;

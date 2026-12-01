@@ -6,7 +6,7 @@ import { Trophy, Zap } from 'lucide-react';
 import { AnimatedCard, AnimatedButton } from '@/components/ui/AnimatedCard';
 import { TableSkeleton } from '@/components/ui/LoadingSkeletons';
 import { Badge, EmptyState } from '@/components/ui/UtilityComponents';
-import { useToast } from '@/components/ui/Toast';
+import { useToast } from '@/components/notifications/Toast';
 
 interface LeaderboardStudent {
   rank: number;

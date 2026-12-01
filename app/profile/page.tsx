@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Save, Edit2, X } from 'lucide-react';
 import { AnimatedCard, AnimatedButton, FadeIn } from '@/components/ui/AnimatedCard';
 import { ProfileSkeleton } from '@/components/ui/LoadingSkeletons';
-import { useToast } from '@/components/ui/Toast';
+import { useToast } from '@/components/notifications/Toast';
 import { Badge, Loader } from '@/components/ui/UtilityComponents';
 
 interface StudentProfile {

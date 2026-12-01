@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
       const totalUsers = await User.countDocuments();
       const activeUsers = await User.countDocuments({ status: "active" });
       const adminCount = await User.countDocuments({ role: "admin" });
-      const moderatorCount = await User.countDocuments({ role: "moderator" || "staff" });
+      const staffCount = await User.countDocuments({ role: "staff" });
       const pendingReports = await Report.countDocuments({ status: "pending" });
       const resolvedReports = await Report.countDocuments({ status: "resolved" });
 
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
           totalUsers,
           activeUsers,
           adminCount,
-          moderatorCount,
+          staffCount,
           usersThisPeriod,
           pendingReports,
           resolvedReports,

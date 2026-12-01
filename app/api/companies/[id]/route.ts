@@ -3,12 +3,13 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 import { connectToDatabase } from "@/lib/database";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     await connectToDatabase();
     const { Company, CompanyReview } = await import("@/lib/phase2-models");
 
-    const company = await Company.findById(params.id)
+    const company = await Company.findById(id)
       .select(
         "name email logo banner description industry website size location foundedYear verified internshipsPosted averageRating reviewsCount followersCount socialLinks"
       )
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     }
 
     // Get recent reviews
-    const reviews = await CompanyReview.find({ company: params.id, verified: true })
+    const reviews = await CompanyReview.find({ company: id, verified: true })
       .select("rating title review aspect createdAt anonymous")
       .sort({ createdAt: -1 })
       .limit(5)
@@ -43,8 +44,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
@@ -62,7 +64,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       );
     }
 
-    const company = await Company.findById(params.id).exec();
+    const company = await Company.findById(id).exec();
     if (!company) {
       return NextResponse.json({ success: false, error: "Company not found" }, { status: 404 });
     }
@@ -86,12 +88,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       "socialLinks",
     ];
 
-    Object.keys(body).forEach((key) => {
+    Object.keys(body).forEach((key: string) => {
       if (allowedFields.includes(key)) {
         if (key === "socialLinks") {
           company.socialLinks = { ...company.socialLinks, ...body[key] };
         } else {
-          company[key] = body[key];
+          (company as any)[key] = body[key];
         }
       }
     });

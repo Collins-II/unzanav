@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       resourceType: "report",
       resourceId: report._id.toString(),
       status: "success",
-      ipAddress: request.headers.get("x-forwarded-for") || request.ip,
+      ipAddress: request.headers.get("x-forwarded-for") || "unknown",
       userAgent: request.headers.get("user-agent") || undefined,
     });
 
@@ -150,7 +150,7 @@ export async function PUT(request: NextRequest) {
       resourceId: reportId,
       changes,
       status: "success",
-      ipAddress: request.headers.get("x-forwarded-for") || request.ip,
+      ipAddress: request.headers.get("x-forwarded-for") || "unknown",
       userAgent: request.headers.get("user-agent") || undefined,
     });
 

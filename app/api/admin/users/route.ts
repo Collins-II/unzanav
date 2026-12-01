@@ -90,7 +90,7 @@ export async function PUT(request: NextRequest) {
       resourceId: userId,
       changes,
       status: "success",
-      ipAddress: request.headers.get("x-forwarded-for") || request.ip,
+      ipAddress: request.headers.get("x-forwarded-for") || "unknown",
       userAgent: request.headers.get("user-agent") || undefined,
     });
 
@@ -123,7 +123,7 @@ export async function DELETE(request: NextRequest) {
       resourceType: "user",
       resourceId: userId,
       status: "success",
-      ipAddress: request.headers.get("x-forwarded-for") || request.ip,
+      ipAddress: request.headers.get("x-forwarded-for") || "unknown",
       userAgent: request.headers.get("user-agent") || undefined,
     });
 

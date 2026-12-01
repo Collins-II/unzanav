@@ -64,9 +64,8 @@ export async function POST(req: NextRequest) {
     }
 
     await connectToDatabase();
-    const { Application, Internship, StudentProfessionalProfile } = await import(
-      "@/lib/phase2-models"
-    );
+    const { Application, Internship } = await import("@/lib/phase2-models");
+    const { StudentProfessionalProfile } = await import("@/lib/phase1-models");
 
     const body = await req.json();
     const { internshipId, resume, coverLetter } = body;

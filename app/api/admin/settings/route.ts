@@ -50,7 +50,7 @@ export async function PUT(request: NextRequest) {
       resourceType: "settings",
       changes,
       status: "success",
-      ipAddress: request.headers.get("x-forwarded-for") || request.ip,
+      ipAddress: request.headers.get("x-forwarded-for") || "unknown",
       userAgent: request.headers.get("user-agent") || undefined,
     });
 

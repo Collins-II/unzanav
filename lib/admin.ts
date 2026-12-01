@@ -31,8 +31,8 @@ export async function checkModeratorAccess() {
   await connectToDatabase();
   const user = await User.findOne({ email: session.user.email });
 
-  if (!user || (user.role !== "admin" && user.role !== "moderator")) {
-    throw new Error("Unauthorized: Moderator access required");
+  if (!user || user.role !== "admin") {
+    throw new Error("Unauthorized: Admin access required");
   }
 
   return user;

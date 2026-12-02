@@ -103,7 +103,7 @@ export default function CompaniesPage() {
                   <div className="flex justify-between items-center">
                     <div>
                       <p className="text-sm text-gray-600">Rating</p>
-                      <p className="font-bold text-yellow-500">{company.averageRating.toFixed(1)} ⭐</p>
+                      <p className="font-bold text-yellow-500">{(company.averageRating ?? 0).toFixed(1)} ⭐</p>
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Followers</p>

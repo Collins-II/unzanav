@@ -127,11 +127,11 @@ export const StudentRankBadge: React.FC<StudentRankBadgeProps> = ({
           <p className="text-xs text-gray-600 dark:text-gray-400 font-medium">
             {rankChange > 0 ? (
               <span className="text-green-600 dark:text-green-400">
-                ↑ You've moved up {rankChange} position{rankChange !== 1 ? 's' : ''} this week
+                ↑ You&apos;ve moved up {rankChange} position{rankChange !== 1 ? 's' : ''} this week
               </span>
             ) : rankChange < 0 ? (
               <span className="text-orange-600 dark:text-orange-400">
-                ↓ You've moved down {Math.abs(rankChange)} position{Math.abs(rankChange) !== 1 ? 's' : ''} this week
+                ↓ You&apos;ve moved down {Math.abs(rankChange)} position{Math.abs(rankChange) !== 1 ? 's' : ''} this week
               </span>
             ) : (
               <span className="text-gray-600 dark:text-gray-400">

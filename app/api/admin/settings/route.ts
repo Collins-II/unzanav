@@ -3,7 +3,7 @@ import { connectToDatabase } from "@/lib/database";
 import { checkAdminAccess, logAdminAction } from "@/lib/admin";
 
 // Store platform settings in memory (in production, use a database)
-let platformSettings: Record<string, any> = {
+const platformSettings: Record<string, any> = {
   maintenanceMode: false,
   registrationEnabled: true,
   maxUsersPerDay: 1000,

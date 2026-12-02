@@ -49,7 +49,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   };
 
   const sortedData = useMemo(() => {
-    let sorted = [...data];
+    const sorted = [...data];
     if (sortDirection && sortColumn) {
       sorted.sort((a, b) => {
         let aVal: any = a[sortColumn];

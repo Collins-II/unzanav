@@ -1,158 +1,75 @@
-/**
- * GET /api/endorsements - Get endorsements for current user or a specific skill
- * POST /api/endorsements - Create a skill endorsement
- * Phase 1: Skill Endorsements & Reputation
- */
+import { getServerSession } from "next-auth";
+import mongoose from "mongoose";
+import { z } from "zod";
+import { authOptions } from "@/lib/authOptions";
+import { connectToDatabase } from "@/lib/database";
+import User from "@/lib/database/models/User";
+import { Connection, Endorsement, StudentProfessionalProfile } from "@/lib/phase1-models";
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { connectToDatabase } from '@/lib/database';
-import { authOptions } from '@/lib/authOptions';
+const schema = z.object({ to: z.string().trim().min(1).max(64), skillName: z.string().trim().min(1).max(100) });
 
-export async function GET(request: NextRequest) {
+async function viewer() {
+  const session = await getServerSession(authOptions);
+  if (session?.user?.role !== "student" || !session.user.id || !session.user.studentId) return null;
+  await connectToDatabase();
+  return await User.exists({ _id: session.user.id, studentId: session.user.studentId, role: "student", status: "active" })
+    ? session.user.studentId : null;
+}
+
+async function visibleProfile(to: string, from: string) {
+  if (!await User.exists({ studentId: to, role: "student", status: "active" })) return null;
+  const profile = await StudentProfessionalProfile.findOne({ studentId: to }).lean();
+  if (!profile) return null;
+  if (to === from || profile.professionalProfile?.visibility === "public") return profile;
+  if (profile.professionalProfile?.visibility === "friends" && await Connection.exists({
+    status: "connected", $or: [{ from, to }, { from: to, to: from }],
+  })) return profile;
+  return null;
+}
+
+export async function GET(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Lazy load models only when actually used
-    const { Endorsement } = await import('@/lib/phase1-models');
-
-    await connectToDatabase();
-
-    const { searchParams } = new URL(request.url);
-    const to = searchParams.get('to') || (session.user.studentId as string);
-    const skillName = searchParams.get('skill') || '';
-    const page = Math.max(0, parseInt(searchParams.get('page') || '0'));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20')));
-    const skip = page * limit;
-
-    const filter: Record<string, any> = { to };
-
-    if (skillName) {
-      filter.skillName = skillName;
-    }
-
-    const [endorsements, total] = await Promise.all([
-      Endorsement.find(filter)
-        .populate('from', 'studentId professionalProfile.headline')
-        .skip(skip)
-        .limit(limit)
-        .sort({ createdAt: -1 })
-        .lean(),
-      Endorsement.countDocuments(filter),
-    ]);
-
-    // Group by skill
-    const bySkill: Record<string, any> = {};
-    endorsements.forEach((e: any) => {
-      if (!bySkill[e.skillName]) {
-        bySkill[e.skillName] = [];
-      }
-      bySkill[e.skillName].push(e);
-    });
-
-    return NextResponse.json({
-      endorsements: bySkill,
-      total,
-      pagination: {
-        page,
-        limit,
-        pages: Math.ceil(total / limit),
-      },
-    });
+    const from = await viewer();
+    if (!from) return Response.json({ error: "Active student sign-in is required." }, { status: 401 });
+    const to = new URL(request.url).searchParams.get("to") || from;
+    if (!await visibleProfile(to, from)) return Response.json({ error: "Profile unavailable." }, { status: 404 });
+    const endorsements = await Endorsement.find({ to, from }).select("from skillName").limit(500).lean();
+    return Response.json({ endorsements, studentId: from }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    console.error('Error fetching endorsements:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch endorsements' },
-      { status: 500 }
-    );
+    console.error("GET /api/endorsements:", error);
+    return Response.json({ error: "Could not load endorsements." }, { status: 500 });
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+    const from = await viewer();
+    if (!from) return Response.json({ error: "Active student sign-in is required." }, { status: 401 });
+    let body: unknown;
+    try { body = await request.json(); } catch (error) {
+      if (error instanceof SyntaxError) return Response.json({ error: "Invalid JSON." }, { status: 400 });
+      throw error;
     }
-
-    // Lazy load models only when actually used
-    const { Endorsement, StudentProfessionalProfile } = await import('@/lib/phase1-models');
-
-    await connectToDatabase();
-
-    const body = await request.json();
-    const { to, skillName } = body;
-    const from = session.user.studentId as string;
-
-    if (!to || !skillName) {
-      return NextResponse.json(
-        { error: 'Target student ID and skill name required' },
-        { status: 400 }
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) return Response.json({ error: "Invalid endorsement." }, { status: 400 });
+    const { to, skillName } = parsed.data;
+    if (to === from) return Response.json({ error: "You cannot endorse yourself." }, { status: 400 });
+    await Endorsement.init();
+    const profile = await visibleProfile(to, from);
+    if (!profile?.skills.some(skill => skill.name === skillName)) return Response.json({ error: "Skill or profile unavailable." }, { status: 404 });
+    await mongoose.connection.transaction(async session => {
+      await Endorsement.create([{ from, to, skillName }], { session });
+      const updated = await StudentProfessionalProfile.updateOne(
+        { studentId: to, "skills.name": skillName },
+        { $inc: { "statistics.endorsementsReceived": 1, "skills.$.endorsements": 1 }, $addToSet: { "skills.$.endorsedBy": from } },
+        { session }
       );
-    }
-
-    if (from === to) {
-      return NextResponse.json(
-        { error: 'Cannot endorse yourself' },
-        { status: 400 }
-      );
-    }
-
-    await connectToDatabase();
-
-    // Check if endorsement already exists
-    const existing = await Endorsement.findOne({ from, to, skillName });
-
-    if (existing) {
-      return NextResponse.json(
-        { error: 'You have already endorsed this skill' },
-        { status: 409 }
-      );
-    }
-
-    // Verify the skill exists in the target student's profile
-    const targetProfile = await StudentProfessionalProfile.findOne({ studentId: to });
-    
-    if (!targetProfile || !targetProfile.skills.includes(skillName)) {
-      return NextResponse.json(
-        { error: 'Skill not found in target student profile' },
-        { status: 404 }
-      );
-    }
-
-    // Create endorsement
-    const endorsement = new Endorsement({
-      from,
-      to,
-      skillName,
-      endorsementType: 'skill_validation',
+      if (!updated.matchedCount) throw new Error("Skill was removed while endorsing.");
     });
-
-    await endorsement.save();
-
-    // Update statistics
-    await StudentProfessionalProfile.updateOne(
-      { studentId: to },
-      { $inc: { 'statistics.endorsementsReceived': 1 } }
-    );
-
-    return NextResponse.json(endorsement, { status: 201 });
+    return Response.json({ success: true }, { status: 201 });
   } catch (error) {
-    console.error('Error creating endorsement:', error);
-    return NextResponse.json(
-      { error: 'Failed to create endorsement' },
-      { status: 500 }
-    );
+    if (error && typeof error === "object" && "code" in error && error.code === 11000) return Response.json({ error: "You already endorsed this skill." }, { status: 409 });
+    console.error("POST /api/endorsements:", error);
+    return Response.json({ error: "Could not save endorsement." }, { status: 500 });
   }
 }

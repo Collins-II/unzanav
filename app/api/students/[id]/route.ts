@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { connectToDatabase } from '@/lib/database';
 import { authOptions } from '@/lib/authOptions';
+import { getImportedAcademic } from '@/lib/imported-academic';
 
 export async function GET(
   request: NextRequest,
@@ -23,12 +24,12 @@ export async function GET(
     }
 
     // Lazy load models only when actually used
-    const { StudentProfessionalProfile } = await import('@/lib/phase1-models');
+    const { StudentProfessionalProfile, Connection } = await import('@/lib/phase1-models');
 
     await connectToDatabase();
 
     const { id: studentId } = await params;
-    const currentUserId = session.user.studentId as string;
+    const currentUserId = session.user.studentId;
 
     const profile = await StudentProfessionalProfile.findOne({ studentId }).lean();
 
@@ -40,14 +41,26 @@ export async function GET(
     }
 
     // Check visibility settings
-    const visibility = profile.professionalProfile?.visibility || 'public';
+    const visibility = profile.professionalProfile?.visibility;
     const isOwnProfile = currentUserId === studentId;
 
-    if (visibility === 'private' && !isOwnProfile) {
-      return NextResponse.json(
-        { error: 'This profile is private' },
-        { status: 403 }
-      );
+    if (!isOwnProfile && visibility !== 'public') {
+      const connected = visibility === 'friends' && currentUserId
+        ? await Connection.exists({
+            status: 'connected',
+            $or: [
+              { from: currentUserId, to: studentId },
+              { from: studentId, to: currentUserId },
+            ],
+          })
+        : false;
+
+      if (!connected) {
+        return NextResponse.json(
+          { error: 'This profile is private' },
+          { status: 403 }
+        );
+      }
     }
 
     // Track profile view
@@ -58,14 +71,25 @@ export async function GET(
       );
     }
 
-    // For non-owner, exclude sensitive data based on visibility
-    let sanitizedProfile = { ...profile };
-    if (!isOwnProfile && visibility === 'friends') {
-      // Check if users are connected (would need Connection model check here)
-      // For now, treat as public if not friends-only implemented
+    await import('@/lib/phase2-models');
+    const { default: SkillAttestation } = await import('@/lib/database/models/SkillAttestation');
+    const verifiedSkills = await SkillAttestation.find({ studentId, status: 'approved' })
+      .select('skillName company').populate('company', 'name').sort({ createdAt: -1 }).limit(100).lean();
+    const academicInfo = profile.academicInfo;
+    let visibleAcademicInfo: Omit<NonNullable<typeof academicInfo>, 'useAcademicForMatching'> | typeof academicInfo;
+    if (academicInfo && (isOwnProfile || academicInfo.shareAcademicStanding === true)) {
+      if (isOwnProfile) visibleAcademicInfo = academicInfo;
+      else {
+        const { useAcademicForMatching, ...shared } = academicInfo;
+        void useAcademicForMatching;
+        visibleAcademicInfo = shared;
+      }
     }
-
-    return NextResponse.json(sanitizedProfile);
+    const importedAcademic = isOwnProfile || academicInfo?.shareImportedAcademic === true
+      ? await getImportedAcademic(studentId)
+      : null;
+    const visibleProfile = { ...profile, academicInfo: visibleAcademicInfo };
+    return NextResponse.json({ ...visibleProfile, importedAcademic, verifiedSkills }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Error fetching student profile:', error);
     return NextResponse.json(

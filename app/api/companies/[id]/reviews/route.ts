@@ -1,140 +1,91 @@
-import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
+import mongoose from "mongoose";
+import { z } from "zod";
 import { authOptions } from "@/lib/authOptions";
 import { connectToDatabase } from "@/lib/database";
+import User from "@/lib/database/models/User";
+import { confirmedReviewStages } from "@/lib/company-reviews";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+const reviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  title: z.string().trim().max(100).default(""),
+  review: z.string().trim().min(1).max(1000),
+});
+
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
+    if (!mongoose.isValidObjectId(id)) return Response.json({ error: "Invalid company." }, { status: 400 });
+    const query = new URL(request.url).searchParams;
+    const page = Number(query.get("page") || 1);
+    const limit = Number(query.get("limit") || 10);
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+      return Response.json({ error: "Invalid pagination." }, { status: 400 });
+    }
     await connectToDatabase();
     const { CompanyReview } = await import("@/lib/phase2-models");
-
-    const { searchParams } = new URL(req.url);
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.max(1, Math.min(50, parseInt(searchParams.get("limit") || "10", 10)));
-    const skip = (page - 1) * limit;
-    const sort = searchParams.get("sort") || "-createdAt";
-
-    const filter = { company: params.id, verified: true };
-
-    const [reviews, total] = await Promise.all([
-      CompanyReview.find(filter)
-        .select("rating title review aspect helpful unhelpful createdAt anonymous")
-        .sort(sort)
-        .skip(skip)
-        .limit(limit)
-        .lean()
-        .exec(),
-      CompanyReview.countDocuments(filter),
+    const [result] = await CompanyReview.aggregate<{
+      reviews: Array<{ rating: number; title: string; review: string; createdAt: Date }>;
+      count: Array<{ total: number }>;
+    }>([
+      { $match: { company: new mongoose.Types.ObjectId(id), verified: true, completionApplication: { $type: "objectId" } } },
+      ...confirmedReviewStages,
+      { $facet: {
+        reviews: [
+          { $sort: { createdAt: -1, _id: -1 } },
+          { $skip: (page - 1) * limit }, { $limit: limit },
+          { $project: { rating: 1, title: 1, review: 1, createdAt: 1 } },
+        ],
+        count: [{ $count: "total" }],
+      } },
     ]);
-
-    return NextResponse.json({
-      success: true,
-      data: reviews,
-      pagination: {
-        total,
-        page,
-        limit,
-        pages: Math.ceil(total / limit),
-      },
-    });
+    const reviews = result.reviews;
+    const total = result.count[0]?.total ?? 0;
+    return Response.json({ success: true, data: reviews, pagination: { total, page, limit, pages: Math.ceil(total / limit) } });
   } catch (error) {
     console.error("GET /api/companies/[id]/reviews:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch company reviews" },
-      { status: 500 }
-    );
+    return Response.json({ error: "Failed to fetch company reviews." }, { status: 500 });
   }
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
+    if (!mongoose.isValidObjectId(id)) return Response.json({ error: "Invalid company." }, { status: 400 });
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id || session.user.role !== "student" || !mongoose.isValidObjectId(session.user.id)) {
+      return Response.json({ error: "Student sign-in required." }, { status: 401 });
     }
-
+    let body: unknown;
+    try { body = await request.json(); } catch (error) {
+      if (error instanceof SyntaxError) return Response.json({ error: "Invalid JSON." }, { status: 400 });
+      throw error;
+    }
+    const parsed = reviewSchema.safeParse(body);
+    if (!parsed.success) return Response.json({ error: "Provide a rating from 1 to 5 and a review of up to 1000 characters." }, { status: 400 });
     await connectToDatabase();
     const { Company, CompanyReview, Application } = await import("@/lib/phase2-models");
-
-    // Verify company exists
-    const company = await Company.findById(params.id).exec();
-    if (!company) {
-      return NextResponse.json({ success: false, error: "Company not found" }, { status: 404 });
+    if (!await User.exists({ _id: session.user.id, role: "student", status: "active" })) {
+      return Response.json({ error: "Active student account required." }, { status: 403 });
     }
-
-    // Check if student has actually interned at the company
+    if (!await Company.exists({ _id: id })) return Response.json({ error: "Company not found." }, { status: 404 });
     const application = await Application.findOne({
-      company: params.id,
-      student: session.user.id,
-      status: "accepted",
-    }).exec();
-
-    const body = await req.json();
-    const { rating, title, review, aspect, anonymous } = body;
-
-    if (!rating || rating < 1 || rating > 5) {
-      return NextResponse.json(
-        { success: false, error: "Rating must be between 1 and 5" },
-        { status: 400 }
-      );
-    }
-
-    if (!review || review.length === 0 || review.length > 1000) {
-      return NextResponse.json(
-        { success: false, error: "Review must be between 1 and 1000 characters" },
-        { status: 400 }
-      );
-    }
-
-    // Check for duplicate review
-    const existingReview = await CompanyReview.findOne({
-      company: params.id,
-      student: session.user.id,
-    }).exec();
-
-    if (existingReview) {
-      return NextResponse.json(
-        { success: false, error: "You have already reviewed this company" },
-        { status: 400 }
-      );
-    }
-
-    // Create review
-    const companyReview = new CompanyReview({
-      company: params.id,
-      student: session.user.id,
-      rating,
-      title: title || null,
-      review,
-      aspect: aspect || {},
-      anonymous: anonymous || false,
-      verified: !!application, // Mark as verified only if student actually interned
+      company: id, student: session.user.id,
+      completionVerifiedAt: { $type: "date" }, completionVerifiedBy: { $type: "objectId" },
+    }).select("_id internship").lean();
+    if (!application) return Response.json({ error: "An administrator must confirm your completed internship before you can review this company." }, { status: 403 });
+    await CompanyReview.init();
+    await CompanyReview.create({
+      company: id, student: session.user.id, internship: application.internship,
+      completionApplication: application._id, reviewKey: `${id.toLowerCase()}:${session.user.id.toLowerCase()}`,
+      ...parsed.data, anonymous: true, verified: true,
     });
-
-    await companyReview.save();
-
-    // Update company rating
-    const reviews = await CompanyReview.find({ company: params.id, verified: true }).exec();
-    if (reviews.length > 0) {
-      const totalRating = reviews.reduce((sum, r) => sum + r.rating, 0);
-      company.averageRating = parseFloat((totalRating / reviews.length).toFixed(2));
-      company.reviewsCount = reviews.length;
-      await company.save();
-    }
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: companyReview,
-        message: "Review submitted successfully",
-      },
-      { status: 201 }
-    );
+    return Response.json({ success: true, message: "Review published." }, { status: 201 });
   } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+      return Response.json({ error: "You have already reviewed this company." }, { status: 409 });
+    }
     console.error("POST /api/companies/[id]/reviews:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to submit review" },
-      { status: 500 }
-    );
+    return Response.json({ error: "Failed to submit review." }, { status: 500 });
   }
 }

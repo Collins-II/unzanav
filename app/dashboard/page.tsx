@@ -180,6 +180,12 @@ export default function DashboardPage() {
     }
   }, [status, router]);
 
+  useEffect(() => {
+    if (!loading && window.location.hash === '#account') {
+      document.getElementById('account')?.scrollIntoView();
+    }
+  }, [loading]);
+
   const stats = useMemo(
     () => [
       { label: 'Active bookings', value: String(summary.activeBookings), note: 'Pending or confirmed', icon: CalendarCheck2 },
@@ -362,7 +368,7 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="app-panel" aria-labelledby="account-heading">
+        <section id="account" className="app-panel scroll-mt-4" aria-labelledby="account-heading">
           <div className="panel-heading">
             <div>
               <h2 id="account-heading">Account</h2>

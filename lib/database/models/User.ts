@@ -12,6 +12,7 @@ export interface IUser extends Document<mongoose.Types.ObjectId> {
   year?: string;
   phone?: string;
   status?: "active" | "pending" | "inactive";
+  alumniVerified?: boolean;
   failedLogins?: number;
   lockedUntil?: Date;
   paymentMethod?: "card" | "mobile-money" | "bank-transfer";
@@ -62,6 +63,7 @@ const userSchema = new Schema<IUser>(
       enum: ["active", "pending", "inactive"],
       default: "active",
     },
+    alumniVerified: { type: Boolean, default: false },
     failedLogins: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, select: false },
     paymentMethod: {

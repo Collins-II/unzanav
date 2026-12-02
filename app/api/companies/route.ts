@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/database";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/authOptions";
+import { confirmedReviewSummaries } from "@/lib/company-reviews";
 
 export async function GET(req: NextRequest) {
   try {
@@ -16,6 +15,9 @@ export async function GET(req: NextRequest) {
     const industry = searchParams.get("industry");
     const verified = searchParams.get("verified");
     const sort = searchParams.get("sort") || "-createdAt";
+    if (!["-createdAt", "createdAt", "name", "-name"].includes(sort)) {
+      return NextResponse.json({ success: false, error: "Unsupported company sort." }, { status: 400 });
+    }
 
     const filter: Record<string, any> = {};
 
@@ -46,9 +48,13 @@ export async function GET(req: NextRequest) {
       Company.countDocuments(filter),
     ]);
 
+    const summaries = await confirmedReviewSummaries(companies.map(company => company._id));
     return NextResponse.json({
       success: true,
-      data: companies,
+      data: companies.map(company => ({
+        ...company,
+        ...(summaries.get(String(company._id)) ?? { averageRating: 0, reviewsCount: 0 }),
+      })),
       pagination: {
         total,
         page,
@@ -65,79 +71,6 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
-
-    await connectToDatabase();
-    const { Company, Recruiter } = await import("@/lib/phase2-models");
-
-    const body = await req.json();
-    const { name, email, industry, location, description, website, logo, phone } = body;
-
-    // Validation
-    if (!name || !email || !industry || !location) {
-      return NextResponse.json(
-        { success: false, error: "Name, email, industry, and location are required" },
-        { status: 400 }
-      );
-    }
-
-    // Check if company already exists
-    const existingCompany = await Company.findOne({ email }).exec();
-    if (existingCompany) {
-      return NextResponse.json(
-        { success: false, error: "A company with this email already exists" },
-        { status: 400 }
-      );
-    }
-
-    // Create company
-    const company = new Company({
-      name,
-      email,
-      industry,
-      location,
-      description: description || null,
-      website: website || null,
-      logo: logo || null,
-      phone: phone || null,
-      verified: false,
-      internshipsPosted: 0,
-      averageRating: 0,
-      reviewsCount: 0,
-      followersCount: 0,
-    });
-
-    await company.save();
-
-    // Create recruiter record
-    const recruiter = new Recruiter({
-      name: session.user.name || "Company Recruiter",
-      email: session.user.email,
-      company: company._id,
-      role: "admin",
-      verified: false,
-    });
-
-    await recruiter.save();
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: company,
-        message: "Company created successfully",
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("POST /api/companies:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to create company" },
-      { status: 500 }
-    );
-  }
+export async function POST() {
+  return NextResponse.json({ success: false, error: "Companies are managed by campus administrators." }, { status: 403 });
 }

@@ -6,6 +6,7 @@ import { MessageList } from "./MessageList";
 import { MessageInput } from "./MessageInput";
 import { useMessages } from "@/lib/useMessages";
 import { useSession } from "next-auth/react";
+import type { IMessage } from "@/lib/database/models/Message";
 
 interface ChatWindowProps {
   conversationId: string;

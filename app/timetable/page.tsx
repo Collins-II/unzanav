@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, Download, FileDown, LoaderCircle, Megaphone, Search, SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { Allocation } from '@/lib/timetable-pdf';
+import { Sponsorships } from '@/components/campus/Sponsorships';
 
 type Announcement = { _id: string; title: string; message: string; priority: string; createdAt: string };
 type Department = { _id: string; code: string; name: string };
@@ -154,6 +155,7 @@ export default function TimetablePage() {
         }
       />
 
+      <Sponsorships placement="timetable" />
       {error && <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {exportError && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{exportError}</p>}
       {!data && !error && (
@@ -292,6 +294,7 @@ export default function TimetablePage() {
               <Megaphone aria-hidden="true" className="h-4 w-4 text-emerald-700" /> Announcements
             </h2>
             <p className="mb-5 text-xs leading-5 text-slate-500">The latest notices from your university.</p>
+            <Sponsorships placement="notices" />
             {data.announcements.length === 0 ? (
               <p className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-500">You&apos;re all caught up. No announcements right now.</p>
             ) : (

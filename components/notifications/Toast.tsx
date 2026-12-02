@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle, Info, X, AlertTriangle } from "lucide-react";
 
 export type ToastType = "success" | "error" | "info" | "warning";
@@ -148,16 +148,17 @@ export function useToast() {
     throw new Error("useToast must be used within ToastProvider");
   }
 
-  return {
+  const { addToast, removeToast } = context;
+  return useMemo(() => ({
     success: (title: string, message?: string) =>
-      context.addToast({ type: "success", title, message }),
+      addToast({ type: "success", title, message }),
     error: (title: string, message?: string) =>
-      context.addToast({ type: "error", title, message }),
+      addToast({ type: "error", title, message }),
     info: (title: string, message?: string) =>
-      context.addToast({ type: "info", title, message }),
+      addToast({ type: "info", title, message }),
     warning: (title: string, message?: string) =>
-      context.addToast({ type: "warning", title, message }),
-    custom: (toast: Omit<Toast, "id">) => context.addToast(toast),
-    remove: context.removeToast,
-  };
+      addToast({ type: "warning", title, message }),
+    custom: (toast: Omit<Toast, "id">) => addToast(toast),
+    remove: removeToast,
+  }), [addToast, removeToast]);
 }

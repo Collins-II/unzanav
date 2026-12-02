@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { connectToDatabase } from '@/lib/database';
 import { authOptions } from '@/lib/authOptions';
+import { milestonePoints, milestones, pointsForAwards } from '@/lib/milestones';
 
 export async function GET(request: NextRequest) {
   try {
@@ -35,11 +36,47 @@ export async function GET(request: NextRequest) {
 
     const filter: Record<string, any> = {
       'professionalProfile.visibility': 'public',
-      'academicInfo.cumulativeAverage': { $gt: 0 },
     };
 
     if (programme) {
       filter['education.programme'] = programme;
+    }
+
+    if (type === 'points') {
+      const current = session.user.studentId
+        ? await StudentProfessionalProfile.findOne({ ...filter, studentId: session.user.studentId }).select('awards').lean()
+        : null;
+      const currentPoints = current ? pointsForAwards(current.awards) : 0;
+      const [result] = await StudentProfessionalProfile.aggregate<{
+        leaderboard: Array<{ studentId: string; professionalProfile?: { headline?: string }; points: number }>;
+        above: Array<{ count: number }>;
+      }>([
+        { $match: filter },
+        { $project: {
+          studentId: 1, 'professionalProfile.headline': 1,
+          points: { $multiply: [milestonePoints, { $size: { $setIntersection: [
+            { $cond: [{ $isArray: '$awards' }, '$awards', []] },
+            milestones.map(milestone => milestone.code),
+          ] } }] },
+        } },
+        { $match: { points: { $gt: 0 } } },
+        { $facet: {
+          leaderboard: [{ $sort: { points: -1, studentId: 1 } }, { $limit: limit }],
+          above: [{ $match: { points: { $gt: currentPoints } } }, { $count: 'count' }],
+        } },
+      ]);
+      let previousPoints = -1;
+      let rank = 0;
+      const ranked = result.leaderboard.map((student, index) => {
+        if (student.points !== previousPoints) rank = index + 1;
+        previousPoints = student.points;
+        return { ...student, rank };
+      });
+      return NextResponse.json({
+        title: 'Milestone Points', type, leaderboard: ranked,
+        currentUserRank: currentPoints > 0 ? 1 + (result.above[0]?.count ?? 0) : null,
+        limit,
+      }, { headers: { 'Cache-Control': 'private, no-store' } });
     }
 
     let sortField = '-academicInfo.cumulativeAverage';
@@ -58,14 +95,18 @@ export async function GET(request: NextRequest) {
       default:
         sortField = '-academicInfo.cumulativeAverage';
         title = 'Top Students by Academic Standing';
+        filter['academicInfo.shareAcademicStanding'] = true;
+        filter['academicInfo.cumulativeAverage'] = { $gt: 0 };
     }
 
     const leaderboard = await StudentProfessionalProfile.find(filter)
       .select({
         studentId: 1,
         'professionalProfile.headline': 1,
-        'academicInfo.cumulativeAverage': 1,
-        'academicInfo.academicStanding': 1,
+        ...(sortField === '-academicInfo.cumulativeAverage' ? {
+          'academicInfo.cumulativeAverage': 1,
+          'academicInfo.academicStanding': 1,
+        } : {}),
         'statistics.connectionsCount': 1,
         'statistics.endorsementsReceived': 1,
         'education.programme': 1,
@@ -80,29 +121,28 @@ export async function GET(request: NextRequest) {
       rank: index + 1,
     }));
 
-    // Find current user's rank
-    let sortFieldKey: keyof typeof leaderboard[0] = 'academicInfo' as any;
-    let topValue = 0;
-
-    if (leaderboard.length > 0) {
-      const firstStudent = leaderboard[0] as Record<string, any>;
-      topValue = firstStudent[sortField.substring(1)] || 0;
-    }
-
-    const currentUserRank = await StudentProfessionalProfile.countDocuments({
-      ...filter,
-      [sortField.substring(1)]: {
-        $gt: topValue,
-      },
-    });
+    const currentProfile = session.user.studentId
+      ? await StudentProfessionalProfile.findOne({ ...filter, studentId: session.user.studentId }).lean()
+      : null;
+    const currentValue = sortField === '-academicInfo.cumulativeAverage'
+      ? currentProfile?.academicInfo?.cumulativeAverage
+      : sortField === '-statistics.connectionsCount'
+        ? currentProfile?.statistics?.connectionsCount
+        : currentProfile?.statistics?.endorsementsReceived;
+    const currentUserRank = typeof currentValue === 'number'
+      ? 1 + await StudentProfessionalProfile.countDocuments({
+          ...filter,
+          [sortField.substring(1)]: { $gt: currentValue },
+        })
+      : null;
 
     return NextResponse.json({
       title,
       type,
       leaderboard: ranked,
-      currentUserRank: currentUserRank + 1,
+      currentUserRank,
       limit,
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Error fetching leaderboard:', error);
     return NextResponse.json(

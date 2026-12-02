@@ -35,7 +35,7 @@ const connectionSchema = new Schema<IConnection>(
 // Ensure only one connection per pair
 connectionSchema.index(
   { user1: 1, user2: 1 },
-  { unique: true }
+  { unique: true, partialFilterExpression: { user1: { $type: "objectId" }, user2: { $type: "objectId" } } }
 );
 
 connectionSchema.index({ user1: 1, status: 1 });

@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
     // Filter by academic standing
     if (academicStanding) {
       filter['academicInfo.academicStanding'] = academicStanding;
+      filter['academicInfo.shareAcademicStanding'] = true;
     }
 
     // Execute search
@@ -70,6 +71,7 @@ export async function GET(request: NextRequest) {
           'professionalProfile.viewCount': 1,
           'academicInfo.cumulativeAverage': 1,
           'academicInfo.academicStanding': 1,
+          'academicInfo.shareAcademicStanding': 1,
           skills: 1,
           'statistics.connectionsCount': 1,
           'statistics.endorsementsReceived': 1,
@@ -82,14 +84,16 @@ export async function GET(request: NextRequest) {
     ]);
 
     return NextResponse.json({
-      profiles,
+      profiles: profiles.map(profile => profile.academicInfo?.shareAcademicStanding === true
+        ? profile
+        : { ...profile, academicInfo: undefined }),
       pagination: {
         page,
         limit,
         total,
         pages: Math.ceil(total / limit),
       },
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Error searching students:', error);
     return NextResponse.json(

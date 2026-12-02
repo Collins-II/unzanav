@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { searchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import InternshipMatches from '@/components/network/InternshipMatches';
 
 interface Internship {
   _id: string;
@@ -68,6 +69,7 @@ export default function InternshipsPage() {
     <div className="min-h-screen bg-gray-50 py-12 px-4">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-4xl font-bold mb-8">Internship Opportunities</h1>
+        <InternshipMatches />
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <div className="md:col-span-2">

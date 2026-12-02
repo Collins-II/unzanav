@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
+import { connectToDatabase } from "@/lib/database";
 import mongoose from "mongoose";
 
 async function getModels() {
@@ -18,6 +19,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (session.user.role !== "student" || !mongoose.isValidObjectId(session.user.id)) {
+      return NextResponse.json({ error: "Student access required" }, { status: 403 });
+    }
+    await connectToDatabase();
     const { searchParams } = new URL(req.url);
     const type = searchParams.get("type") || "active";
     const page = parseInt(searchParams.get("page") || "1");
@@ -86,17 +91,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (session.user.role !== "student" || !mongoose.isValidObjectId(session.user.id)) {
+      return NextResponse.json({ error: "Student access required" }, { status: 403 });
+    }
     const { recipientId, action, message } = await req.json();
 
-    if (!recipientId) {
-      return NextResponse.json({ error: "Missing recipientId" }, { status: 400 });
+    if (typeof recipientId !== "string" || !mongoose.isValidObjectId(recipientId) ||
+        !["send", "accept", "reject"].includes(action) ||
+        (message !== undefined && (typeof message !== "string" || message.length > 500))) {
+      return NextResponse.json({ error: "Invalid connection details" }, { status: 400 });
     }
 
+    await connectToDatabase();
     const { Connection, ConnectionRequest, Activity, User } = await getModels();
     const senderId = new mongoose.Types.ObjectId(session.user.id);
     const recipientIdObj = new mongoose.Types.ObjectId(recipientId);
 
     if (action === "send") {
+      if (senderId.equals(recipientIdObj)) return NextResponse.json({ error: "Cannot connect with yourself" }, { status: 400 });
+      if (!await User.exists({ _id: recipientIdObj, role: "student", status: "active" })) {
+        return NextResponse.json({ error: "Recipient unavailable" }, { status: 404 });
+      }
       // Create connection request
       const request = await ConnectionRequest.create({
         sender: senderId,
@@ -117,52 +132,39 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json(request, { status: 201 });
     } else if (action === "accept") {
-      const request = await ConnectionRequest.findByIdAndUpdate(
-        req.headers.get("x-request-id"),
-        { status: "accepted", acceptedAt: new Date() },
-        { new: true }
-      );
-
-      if (!request) {
-        return NextResponse.json(
-          { error: "Connection request not found" },
-          { status: 404 }
+      const requestId = req.headers.get("x-request-id");
+      if (!requestId || !mongoose.isValidObjectId(requestId)) return NextResponse.json({ error: "Invalid request ID" }, { status: 400 });
+      const connection = await mongoose.connection.transaction(async transaction => {
+        const request = await ConnectionRequest.findOneAndUpdate(
+          { _id: requestId, recipient: senderId, sender: recipientIdObj, status: "pending" },
+          { $set: { status: "accepted", acceptedAt: new Date() } },
+          { new: true, session: transaction }
         );
-      }
-
-      // Create bidirectional connection
-      const connection = await Connection.create({
-        user1: request.sender,
-        user2: request.recipient,
-        status: "active",
-      });
-
-      // Create activity for both users
-      const actor = await User.findById(request.sender);
-      await Promise.all([
-        Activity.create({
-          user: request.recipient,
-          actor: request.sender,
-          type: "connection_accepted",
-          title: `${actor?.name} accepted your connection request`,
-          relatedId: { connectionId: connection._id },
-        }),
-        Activity.create({
+        if (!request) return null;
+        const [created] = await Connection.create([{
+          user1: request.sender,
+          user2: request.recipient,
+          status: "active",
+        }], { session: transaction });
+        await Activity.create([{
           user: request.sender,
           actor: request.recipient,
           type: "connection_accepted",
-          title: `Connection accepted`,
-          relatedId: { connectionId: connection._id },
-        }),
-      ]);
-
+          title: "Connection accepted",
+          relatedId: { connectionId: created._id },
+        }], { session: transaction });
+        return created;
+      });
+      if (!connection) return NextResponse.json({ error: "Connection request not found or already handled" }, { status: 404 });
       return NextResponse.json(connection);
     } else if (action === "reject") {
-      await ConnectionRequest.findByIdAndUpdate(
-        req.headers.get("x-request-id"),
-        { status: "rejected", rejectedAt: new Date() }
+      const requestId = req.headers.get("x-request-id");
+      if (!requestId || !mongoose.isValidObjectId(requestId)) return NextResponse.json({ error: "Invalid request ID" }, { status: 400 });
+      const result = await ConnectionRequest.updateOne(
+        { _id: requestId, recipient: senderId, sender: recipientIdObj, status: "pending" },
+        { $set: { status: "rejected", rejectedAt: new Date() } }
       );
-
+      if (!result.matchedCount) return NextResponse.json({ error: "Connection request not found or already handled" }, { status: 404 });
       return NextResponse.json({ success: true });
     }
 

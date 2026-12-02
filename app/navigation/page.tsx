@@ -23,6 +23,7 @@ import { useUserLocation } from '@/lib/LocationContext';
 import type { CampusRouteInfo } from '@/components/Map';
 import { haversine, pathProgress, stepOffsets, formatMeters } from '@/lib/routing';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Sponsorships } from '@/components/campus/Sponsorships';
 
 const Map = dynamic(() => import('@/components/Map'), {
   ssr: false,
@@ -255,6 +256,7 @@ function NavigationContent() {
     <div className={status === 'authenticated' ? 'portal-content' : 'campus-container py-8 pb-28'}>
       <div>
         <PageHeader eyebrow="Campus map" title="Live navigation" subtitle="Turn-by-turn walking routes to lecture rooms, offices and services across UNZA." />
+        <Sponsorships placement="wayfinding" />
 
         <div className="grid gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.85fr)]">
           <section className="min-w-0 app-panel p-3 sm:p-5">

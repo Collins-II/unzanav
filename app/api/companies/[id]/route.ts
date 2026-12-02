@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/authOptions";
+import { getActiveEmployer } from "@/lib/employer-auth";
 import { connectToDatabase } from "@/lib/database";
+import { confirmedReviewStages, confirmedReviewSummaries } from "@/lib/company-reviews";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -21,17 +21,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     // Get recent reviews
-    const reviews = await CompanyReview.find({ company: id, verified: true })
-      .select("rating title review aspect createdAt anonymous")
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .lean()
-      .exec();
+    const reviews = await CompanyReview.aggregate([
+      { $match: { company: company._id, verified: true, completionApplication: { $type: "objectId" } } },
+      ...confirmedReviewStages,
+      { $sort: { createdAt: -1, _id: -1 } },
+      { $limit: 5 },
+      { $project: { rating: 1, title: 1, review: 1, aspect: 1, createdAt: 1, anonymous: 1 } },
+    ]);
+    const summaries = await confirmedReviewSummaries([company._id]);
 
     return NextResponse.json({
       success: true,
       data: {
         ...company,
+        ...(summaries.get(String(company._id)) ?? { averageRating: 0, reviewsCount: 0 }),
         recentReviews: reviews,
       },
     });
@@ -47,22 +50,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
-
-    await connectToDatabase();
-    const { Company, Recruiter } = await import("@/lib/phase2-models");
-
-    // Verify recruiter belongs to company
-    const recruiter = await Recruiter.findOne({ email: session.user.email }).exec();
+    const recruiter = await getActiveEmployer();
     if (!recruiter) {
       return NextResponse.json(
         { success: false, error: "Only recruiters can update company details" },
         { status: 403 }
       );
     }
+    const { Company } = await import("@/lib/phase2-models");
 
     const company = await Company.findById(id).exec();
     if (!company) {

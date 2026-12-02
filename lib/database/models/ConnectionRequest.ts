@@ -47,7 +47,7 @@ const connectionRequestSchema = new Schema<IConnectionRequest>(
 // Prevent duplicate connection requests
 connectionRequestSchema.index(
   { sender: 1, recipient: 1 },
-  { unique: true, sparse: true, partialFilterExpression: { status: "pending" } }
+  { unique: true, partialFilterExpression: { status: "pending" } }
 );
 
 connectionRequestSchema.index({ recipient: 1, status: 1, createdAt: -1 });

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
+    "date-fns": "^4.4.0",
     "fflate": "^0.8.2",
     "jspdf": "^4.0.0",
     "jspdf-autotable": "^5.0.2",

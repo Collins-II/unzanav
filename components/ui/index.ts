@@ -30,4 +30,4 @@ export {
 
 // Existing UI Components
 export { PageHeader, statusTone, statusBadgeClass, StatusBadge } from './PageHeader';
-export { default as CampusNavbar } from './CampusNavbar';
+export { CampusNavbar } from './CampusNavbar';

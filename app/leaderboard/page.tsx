@@ -11,21 +11,20 @@ import { useToast } from '@/components/notifications/Toast';
 interface LeaderboardStudent {
   rank: number;
   studentId: string;
-  'professionalProfile.headline': string;
-  'academicInfo.cumulativeAverage': number;
-  'academicInfo.academicStanding': string;
-  'statistics.connectionsCount': number;
-  'statistics.endorsementsReceived': number;
+  professionalProfile?: { headline?: string };
+  academicInfo?: { cumulativeAverage?: number; academicStanding?: string };
+  statistics?: { connectionsCount?: number; endorsementsReceived?: number };
+  points?: number;
 }
 
-type LeaderboardType = 'cumulative_average' | 'connections' | 'endorsements';
+type LeaderboardType = 'cumulative_average' | 'connections' | 'endorsements' | 'points';
 
 export default function LeaderboardPage() {
   const toast = useToast();
   const [type, setType] = useState<LeaderboardType>('cumulative_average');
   const [students, setStudents] = useState<LeaderboardStudent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [userRank, setUserRank] = useState(0);
+  const [userRank, setUserRank] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchLeaderboard = async () => {
@@ -53,11 +52,13 @@ export default function LeaderboardPage() {
   const getMetricValue = (student: LeaderboardStudent) => {
     switch (type) {
       case 'cumulative_average':
-        return student['academicInfo.cumulativeAverage']?.toFixed(2) || 'N/A';
+        return student.academicInfo?.cumulativeAverage?.toFixed(2) ?? 'N/A';
       case 'connections':
-        return student['statistics.connectionsCount'] || 0;
+        return student.statistics?.connectionsCount ?? 0;
       case 'endorsements':
-        return student['statistics.endorsementsReceived'] || 0;
+        return student.statistics?.endorsementsReceived ?? 0;
+      case 'points':
+        return student.points ?? 0;
     }
   };
 
@@ -69,6 +70,8 @@ export default function LeaderboardPage() {
         return 'Connections';
       case 'endorsements':
         return 'Endorsements';
+      case 'points':
+        return 'Points';
     }
   };
 
@@ -108,7 +111,7 @@ export default function LeaderboardPage() {
 
           {/* Type Selector */}
           <div className="flex gap-4 flex-wrap">
-            {(['cumulative_average', 'connections', 'endorsements'] as const).map((t, idx) => (
+            {(['cumulative_average', 'connections', 'endorsements', 'points'] as const).map((t, idx) => (
               <AnimatedButton
                 key={t}
                 onClick={() => setType(t)}
@@ -121,7 +124,9 @@ export default function LeaderboardPage() {
                   ? '🎓 Academic Performance'
                   : t === 'connections'
                     ? '🤝 Most Connected'
-                    : '⭐ Most Endorsed'}
+                    : t === 'endorsements'
+                      ? '⭐ Most Endorsed'
+                      : '🏆 Milestone Points'}
               </AnimatedButton>
             ))}
           </div>
@@ -141,7 +146,7 @@ export default function LeaderboardPage() {
               </div>
               <div>
                 <p className="text-sm text-blue-900 font-semibold">Your Rank</p>
-                <p className="text-3xl font-bold text-blue-600">#{userRank}</p>
+                <p className="text-3xl font-bold text-blue-600">{userRank === null ? 'Not ranked' : `#${userRank}`}</p>
               </div>
             </div>
             <div className="text-right">
@@ -153,6 +158,7 @@ export default function LeaderboardPage() {
 
       {/* Leaderboard Table */}
       <div className="max-w-6xl mx-auto px-4 pb-12">
+        {type === 'points' && <p className="mb-4 text-sm text-gray-600">Public profiles earn 20 points for each one-time milestone. Students with equal points share a rank.</p>}
         {loading ? (
           <TableSkeleton rows={10} columns={6} />
         ) : students.length > 0 ? (
@@ -195,11 +201,11 @@ export default function LeaderboardPage() {
                           <span className="font-semibold text-gray-900">{student.studentId}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{student['professionalProfile.headline']}</td>
+                      <td className="px-6 py-4 text-sm text-gray-600">{student.professionalProfile?.headline}</td>
                       {type === 'cumulative_average' && (
                         <td className="px-6 py-4">
-                          <Badge variant={getStandingColor(student['academicInfo.academicStanding']) as any}>
-                            {student['academicInfo.academicStanding']}
+                          <Badge variant={getStandingColor(student.academicInfo?.academicStanding ?? '') as any}>
+                            {student.academicInfo?.academicStanding ?? 'N/A'}
                           </Badge>
                         </td>
                       )}

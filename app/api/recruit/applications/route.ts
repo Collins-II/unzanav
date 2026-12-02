@@ -1,26 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/authOptions";
-import { connectToDatabase } from "@/lib/database";
+import type { Types } from "mongoose";
+import { getActiveEmployer } from "@/lib/employer-auth";
+import "@/lib/database/models/User";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
-
-    await connectToDatabase();
-    const { Application, Recruiter } = await import("@/lib/phase2-models");
-
-    // Get recruiter's company
-    const recruiter = await Recruiter.findOne({ email: session.user.email }).exec();
+    const recruiter = await getActiveEmployer();
     if (!recruiter) {
       return NextResponse.json(
         { success: false, error: "Only recruiters can access this endpoint" },
         { status: 403 }
       );
     }
+    const { Application } = await import("@/lib/phase2-models");
 
     const { searchParams } = new URL(req.url);
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
@@ -31,14 +23,14 @@ export async function GET(req: NextRequest) {
 
     const filter: Record<string, any> = { company: recruiter.company };
 
-    if (status && ["applied", "reviewing", "shortlisted", "rejected", "accepted", "withdrawn"].includes(status)) {
+    if (status && ["applied", "reviewing", "shortlisted", "interviewing", "offered", "offer_accepted", "offer_declined", "rejected", "accepted", "withdrawn"].includes(status)) {
       filter.status = status;
     }
 
     const [applications, total] = await Promise.all([
       Application.find(filter)
-        .populate("internship", "title location experienceLevel")
-        .populate("student", "firstName lastName email")
+        .populate<{ internship: { _id: Types.ObjectId; title: string; location: string; experienceLevel: string; blindReview?: boolean } | null }>("internship", "title location experienceLevel blindReview")
+        .populate("student", "name studentId")
         .sort(sort)
         .skip(skip)
         .limit(limit)
@@ -49,7 +41,19 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: applications,
+      data: applications.map(application => {
+        const initialReview = application.status === "applied" || application.status === "reviewing";
+        if (initialReview && (application.internship?.blindReview || !application.internship)) {
+          return {
+            _id: application._id,
+            internship: application.internship,
+            status: application.status,
+            appliedDate: application.appliedDate,
+            anonymous: true,
+          };
+        }
+        return application;
+      }),
       pagination: {
         total,
         page,

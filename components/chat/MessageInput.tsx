@@ -5,29 +5,30 @@ import { Send, Paperclip, Smile } from "lucide-react";
 
 interface MessageInputProps {
   onSendMessage: (text: string) => Promise<void>;
-  onTyping?: () => void;
-  onStopTyping?: () => void;
+  onTyping: () => void;
+  onStopTyping: () => void;
   disabled?: boolean;
   placeholder?: string;
 }
 
-export function MessageInput({
-  onSendMessage,
-  onTyping,
-  onStopTyping,
-  disabled = false,
-  placeholder = "Type a message...",
-}: MessageInputProps) {
+export function MessageInput(props: MessageInputProps) {
+  const {
+    onSendMessage = async () => {},
+    onTyping = () => {},
+    onStopTyping = () => {},
+    disabled = false,
+    placeholder = "Type a message...",
+  } = props;
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
-  const typingTimeoutRef = useRef<NodeJS.Timeout>();
+  const typingTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleTyping = () => {
     if (!isTyping) {
       setIsTyping(true);
-      onTyping?.();
+      onTyping();
     }
 
     // Clear existing timeout
@@ -38,7 +39,7 @@ export function MessageInput({
     // Set new timeout to stop typing
     typingTimeoutRef.current = setTimeout(() => {
       setIsTyping(false);
-      onStopTyping?.();
+      onStopTyping();
     }, 1000);
   };
 
@@ -51,7 +52,7 @@ export function MessageInput({
       await onSendMessage(message);
       setMessage("");
       setIsTyping(false);
-      onStopTyping?.();
+      onStopTyping();
       if (typingTimeoutRef.current) {
         clearTimeout(typingTimeoutRef.current);
       }

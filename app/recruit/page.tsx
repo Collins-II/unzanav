@@ -6,7 +6,7 @@ import Link from 'next/link';
 interface Application {
   _id: string;
   internship: { title: string };
-  student: { firstName: string; lastName: string; profileImage: string };
+  student: { name: string } | null;
   status: string;
   score: number;
   appliedDate: string;
@@ -105,7 +105,7 @@ export default function RecruiterDashboard() {
                 {applications.map((app) => (
                   <tr key={app._id} className="border-b hover:bg-gray-50">
                     <td className="px-6 py-4">
-                      <span className="font-medium">{app.student.firstName} {app.student.lastName}</span>
+                      <span className="font-medium">{app.student?.name ?? 'Student unavailable'}</span>
                     </td>
                     <td className="px-6 py-4">{app.internship.title}</td>
                     <td className="px-6 py-4 text-sm text-gray-600">

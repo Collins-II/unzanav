@@ -7,18 +7,22 @@ const internshipSchema = new Schema(
     company: { type: Schema.Types.ObjectId, ref: "Company", required: true, index: true },
     location: { type: String, required: true },
     remote: { type: Boolean, default: false },
+    blindReview: { type: Boolean, default: false },
     duration: { type: String, enum: ["3 months", "6 months", "9 months", "12 months"], required: true },
     salary: { type: Number, default: null },
     salaryType: { type: String, enum: ["monthly", "fixed", "stipend"], default: "stipend" },
     requiredSkills: [{ type: String }],
     preferredSkills: [{ type: String }],
+    minimumCumulativeAverage: { type: Number, min: 0, max: 5, default: null },
     industry: { type: String, required: true, index: true },
     experienceLevel: { type: String, enum: ["fresher", "junior", "intermediate", "senior"], default: "fresher" },
     applicationDeadline: { type: Date, required: true },
     startDate: { type: Date, required: true },
     numberOfPositions: { type: Number, default: 1, min: 1 },
     applicationsCount: { type: Number, default: 0 },
-    status: { type: String, enum: ["active", "closed", "filled"], default: "active", index: true },
+    status: { type: String, enum: ["pending_review", "rejected", "active", "closed", "filled"], default: "pending_review", index: true },
+    reviewRevision: { type: Number, min: 1 },
+    reviewReason: { type: String, maxlength: 1000 },
     postedDate: { type: Date, default: Date.now, index: true },
     textSearch: { type: String }, // For full-text search
     createdAt: { type: Date, default: Date.now },
@@ -62,14 +66,26 @@ const companySchema = new Schema(
   { timestamps: true }
 );
 
+const interviewSchema = new Schema({
+  scheduledAt: { type: Date },
+  location: { type: String },
+  instructions: { type: String },
+  outcome: { type: String, enum: ["passed", "failed"] },
+  feedback: { type: String },
+  reminderClaimId: { type: String },
+  reminderClaimUntil: { type: Date },
+  reminderSentAt: { type: Date },
+  reminderSkippedAt: { type: Date },
+}, { _id: false });
+
 const applicationSchema = new Schema(
   {
     internship: { type: Schema.Types.ObjectId, ref: "Internship", required: true, index: true },
-    student: { type: Schema.Types.ObjectId, ref: "StudentProfessionalProfile", required: true, index: true },
+    student: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     company: { type: Schema.Types.ObjectId, ref: "Company", required: true, index: true },
     status: {
       type: String,
-      enum: ["applied", "reviewing", "shortlisted", "rejected", "accepted", "withdrawn"],
+      enum: ["applied", "reviewing", "shortlisted", "interviewing", "offered", "offer_accepted", "offer_declined", "rejected", "accepted", "withdrawn"],
       default: "applied",
       index: true,
     },
@@ -77,7 +93,17 @@ const applicationSchema = new Schema(
     coverLetter: { type: String, default: null },
     appliedDate: { type: Date, default: Date.now, index: true },
     reviewedDate: { type: Date, default: null },
-    reviewedBy: { type: Schema.Types.ObjectId, ref: "Recruiter", default: null },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "EmployerAccount", default: null },
+    completionVerifiedAt: { type: Date },
+    completionVerifiedBy: { type: Schema.Types.ObjectId },
+    interview: interviewSchema,
+    interviewHistory: { type: [interviewSchema], default: [] },
+    offer: {
+      letter: { type: String },
+      sentAt: { type: Date },
+      response: { type: String, enum: ["pending", "accepted", "declined", "withdrawn"] },
+      respondedAt: { type: Date },
+    },
     score: { type: Number, default: null, min: 0, max: 100 }, // Recommendation score
     notes: { type: String, default: null }, // Recruiter notes
     timeline: [
@@ -117,8 +143,10 @@ const recruiterSchema = new Schema(
 const companyReviewSchema = new Schema(
   {
     company: { type: Schema.Types.ObjectId, ref: "Company", required: true, index: true },
-    student: { type: Schema.Types.ObjectId, ref: "StudentProfessionalProfile", required: true, index: true },
+    student: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     internship: { type: Schema.Types.ObjectId, ref: "Internship", default: null },
+    completionApplication: { type: Schema.Types.ObjectId, ref: "Application" },
+    reviewKey: { type: String },
     rating: { type: Number, required: true, min: 1, max: 5 },
     title: { type: String, maxlength: 100, default: null },
     review: { type: String, required: true, maxlength: 1000 },
@@ -131,12 +159,14 @@ const companyReviewSchema = new Schema(
     helpful: { type: Number, default: 0 },
     unhelpful: { type: Number, default: 0 },
     anonymous: { type: Boolean, default: false },
-    verified: { type: Boolean, default: false }, // Verified if student actually interned
+    verified: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
 );
+
+companyReviewSchema.index({ reviewKey: 1 }, { unique: true, sparse: true });
 
 const recommendationSchema = new Schema(
   {

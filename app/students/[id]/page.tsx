@@ -3,19 +3,23 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import ConnectionControl from '@/components/network/ConnectionControl';
+import SkillEndorsements from '@/components/network/SkillEndorsements';
 
 interface StudentProfile {
   studentId: string;
-  academicInfo: {
-    cumulativeAverage: number;
-    academicStanding: string;
+  academicInfo?: {
+    cumulativeAverage?: number;
+    academicStanding?: string;
   };
+  importedAcademic?: { cumulativeAverage: number; verificationDate: string } | null;
   professionalProfile: {
     headline: string;
     bio: string;
     viewCount: number;
   };
-  skills: string[];
+  skills: Array<{ name: string; endorsements?: number }>;
+  verifiedSkills: Array<{ _id: string; skillName: string; company: { name: string } | null }>;
   experience: Array<{ title: string; company: string; startDate: Date; endDate?: Date }>;
   education: Array<{ programme: string; institution: string; startDate: Date }>;
   statistics: {
@@ -30,7 +34,6 @@ export default function StudentProfilePage() {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -86,7 +89,7 @@ export default function StudentProfilePage() {
               </div>
 
               {/* Academic Standing Badge */}
-              <div className="mt-4 inline-block">
+              {typeof profile.academicInfo?.cumulativeAverage === 'number' && <div className="mt-4 inline-block">
                 <span
                   className={`px-3 py-1 rounded-full text-sm font-semibold ${
                     profile.academicInfo.academicStanding === 'EXCELLENT'
@@ -100,15 +103,17 @@ export default function StudentProfilePage() {
                             : 'bg-red-100 text-red-800'
                   }`}
                 >
-                  C.A: {profile.academicInfo.cumulativeAverage.toFixed(2)} -{' '}
-                  {profile.academicInfo.academicStanding}
+                  Profile C.A: {profile.academicInfo.cumulativeAverage.toFixed(2)} -{' '}
+                  {profile.academicInfo.academicStanding ?? 'N/A'}
                 </span>
-              </div>
+              </div>}
+              {profile.importedAcademic && <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
+                Administrator-imported C.A: <strong>{profile.importedAcademic.cumulativeAverage.toFixed(2)}</strong>
+                <p className="mt-1 text-xs text-emerald-800">Recorded {new Date(profile.importedAcademic.verificationDate).toLocaleDateString()} after an administrator checked a source.</p>
+              </div>}
             </div>
 
-            <button className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-              {isConnected ? 'Remove Connection' : 'Connect'}
-            </button>
+            <ConnectionControl studentId={studentId} />
           </div>
         </div>
       </div>
@@ -148,20 +153,14 @@ export default function StudentProfilePage() {
             {/* Skills */}
             <div className="bg-white rounded-lg shadow p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Skills</h2>
-              {profile.skills.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {profile.skills.map((skill, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full hover:bg-blue-200 transition-colors cursor-pointer"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-gray-500 text-sm">No skills added yet</p>
-              )}
+              <SkillEndorsements studentId={studentId} skills={profile.skills} />
+              {profile.verifiedSkills.length > 0 && <div className="mt-5">
+                <h3 className="font-semibold">Employer-attested skills</h3>
+                <p className="text-sm text-gray-600">These claims were made by an employer and approved for publication by the student.</p>
+                <ul className="mt-2 space-y-2">{profile.verifiedSkills.map(skill => <li key={skill._id} className="rounded-lg bg-blue-50 p-3 text-sm">
+                  <strong>{skill.skillName}</strong> · {skill.company?.name ?? 'Company unavailable'}
+                </li>)}</ul>
+              </div>}
             </div>
 
             {/* Experience */}

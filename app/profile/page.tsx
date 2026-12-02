@@ -7,19 +7,25 @@ import { AnimatedCard, AnimatedButton, FadeIn } from '@/components/ui/AnimatedCa
 import { ProfileSkeleton } from '@/components/ui/LoadingSkeletons';
 import { useToast } from '@/components/notifications/Toast';
 import { Badge, Loader } from '@/components/ui/UtilityComponents';
+import StudentSkillAttestations from '@/components/network/StudentSkillAttestations';
+import ImportedAcademic from '@/components/network/ImportedAcademic';
+import { milestonePoints, milestones, pointsForAwards } from '@/lib/milestones';
 
 interface StudentProfile {
   studentId: string;
-  academicInfo: {
-    cumulativeAverage: number;
-    academicStanding: string;
+  academicInfo?: {
+    cumulativeAverage?: number;
+    academicStanding?: string;
+    shareAcademicStanding?: boolean;
+    useAcademicForMatching?: boolean;
   };
   professionalProfile: {
     headline: string;
     bio: string;
     visibility: 'public' | 'friends' | 'private';
   };
-  skills: string[];
+  skills: Array<{ name: string; endorsements?: number; endorsedBy?: string[] }>;
+  awards?: Array<'profile_complete' | 'first_connection' | 'first_application'>;
   experience: Array<{ title: string; company: string; startDate: string; endDate?: string }>;
   education: Array<{ programme: string; institution: string; startDate: string }>;
   social?: Record<string, string>;
@@ -29,6 +35,7 @@ interface StudentProfile {
   };
 }
 
+
 export default function ProfilePage() {
   const router = useRouter();
   const toast = useToast();
@@ -36,6 +43,9 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingVisibility, setSavingVisibility] = useState(false);
+  const [savingMatching, setSavingMatching] = useState(false);
+  const [refreshingAchievements, setRefreshingAchievements] = useState(false);
   const [newSkill, setNewSkill] = useState('');
 
   const [formData, setFormData] = useState<Partial<StudentProfile>>({});
@@ -77,6 +87,7 @@ export default function ProfilePage() {
       if (!response.ok) throw new Error('Failed to save profile');
       const updated = await response.json();
       setProfile(updated);
+      setFormData(updated);
       setIsEditing(false);
       toast.success('Profile saved', 'Your profile has been updated successfully');
     } catch (err) {
@@ -86,15 +97,64 @@ export default function ProfilePage() {
     }
   };
 
+  const setAcademicVisibility = async (shareAcademicStanding: boolean) => {
+    setSavingVisibility(true);
+    try {
+      const response = await fetch('/api/profile/academic-visibility', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shareAcademicStanding }),
+      });
+      if (!response.ok) throw new Error('Could not update academic visibility');
+      setProfile(current => current ? {
+        ...current,
+        academicInfo: { ...current.academicInfo, shareAcademicStanding },
+      } : current);
+      toast.success('Privacy updated', shareAcademicStanding ? 'Your academic standing can now be shared.' : 'Your academic standing is private.');
+    } catch (error) {
+      toast.error('Privacy update failed', error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      setSavingVisibility(false);
+    }
+  };
+
   const addSkill = () => {
     if (newSkill.trim()) {
       setFormData({
         ...formData,
-        skills: [...(formData.skills || []), newSkill.trim()],
+        skills: [...(formData.skills || []), { name: newSkill.trim() }],
       });
       setNewSkill('');
       toast.success('Skill added', 'The skill has been added to your profile');
     }
+  };
+
+  const setAcademicMatching = async (enabled: boolean) => {
+    setSavingMatching(true);
+    try {
+      const response = await fetch('/api/profile/academic-matching', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not update academic matching');
+      setProfile(current => current ? { ...current, academicInfo: { ...current.academicInfo, useAcademicForMatching: enabled } } : current);
+      toast.success('Matching preference updated', enabled ? 'Verified C.A may be used for your matches.' : 'Your C.A will no longer be used for matches.');
+    } catch (error) {
+      toast.error('Matching preference failed', error instanceof Error ? error.message : 'Please try again.');
+    } finally { setSavingMatching(false); }
+  };
+
+  const refreshAchievements = async () => {
+    setRefreshingAchievements(true);
+    try {
+      const response = await fetch('/api/profile/achievements', { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not update achievements');
+      setProfile(current => current ? { ...current, awards: data.awards } : current);
+      toast.success('Achievements updated', 'Existing eligible milestones have been checked.');
+    } catch (error) {
+      toast.error('Achievements update failed', error instanceof Error ? error.message : 'Please try again.');
+    } finally { setRefreshingAchievements(false); }
   };
 
   const removeSkill = (index: number) => {
@@ -147,17 +207,36 @@ export default function ProfilePage() {
 
               {/* Academic Standing Badge */}
               <FadeIn delay={100}>
-                <Badge variant={
+                {typeof profile.academicInfo?.cumulativeAverage === 'number' && <Badge variant={
                   profile.academicInfo.academicStanding === 'EXCELLENT'
                     ? 'success'
                     : profile.academicInfo.academicStanding === 'GOOD'
                       ? 'primary'
                       : 'warning'
                 }>
-                  C.A: {profile.academicInfo.cumulativeAverage.toFixed(2)} -{' '}
+                  Profile C.A: {profile.academicInfo.cumulativeAverage.toFixed(2)} -{' '}
                   {profile.academicInfo.academicStanding}
-                </Badge>
+                </Badge>}
+                <label className="mt-5 flex items-start gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={profile.academicInfo?.shareAcademicStanding === true}
+                    disabled={savingVisibility || saving}
+                    onChange={(event) => void setAcademicVisibility(event.target.checked)}
+                    className="mt-1"
+                  />
+                  <span>
+                    Share my profile C.A and academic standing with people who can view my profile.
+                    Public profiles may also appear on the academic leaderboard.
+                  </span>
+                </label>
+                <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
+                  <input type="checkbox" checked={profile.academicInfo?.useAcademicForMatching === true}
+                    disabled={savingMatching} onChange={event => void setAcademicMatching(event.target.checked)} className="mt-1" />
+                  <span>Use my verified C.A to personalize my internship matches. This is separate from sharing it on my profile, and I can turn it off at any time.</span>
+                </label>
               </FadeIn>
+              <ImportedAcademic />
             </div>
 
             <FadeIn delay={150}>
@@ -253,6 +332,26 @@ export default function ProfilePage() {
               )}
             </AnimatedCard>
 
+            <AnimatedCard className="p-6">
+              <h2 className="text-lg font-semibold text-gray-900">Achievements</h2>
+              <p className="mt-1 text-sm text-gray-600">{pointsForAwards(profile.awards)} points · {milestonePoints} points per milestone</p>
+              <button type="button" disabled={refreshingAchievements} onClick={() => void refreshAchievements()} className="mt-2 text-sm text-blue-700 underline disabled:opacity-50">
+                {refreshingAchievements ? 'Checking milestones…' : 'Check existing milestones'}
+              </button>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {milestones.map(milestone => {
+                  const earned = (profile.awards ?? []).includes(milestone.code);
+                  return <div key={milestone.code} className={`rounded-lg border p-3 ${earned ? 'border-blue-200 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}>
+                    <p className="font-semibold">{milestone.label} {earned ? '✓' : ''}</p>
+                    <p className="mt-1 text-xs text-gray-600">{milestone.description}</p>
+                    <p className="mt-2 text-xs font-medium">{earned ? 'Earned' : 'Not earned yet'}</p>
+                  </div>;
+                })}
+              </div>
+            </AnimatedCard>
+
+            <StudentSkillAttestations />
+
             {/* Skills */}
             <AnimatedCard
               animation="slideUp"
@@ -282,7 +381,7 @@ export default function ProfilePage() {
                     {formData.skills?.map((skill, idx) => (
                       <Badge key={idx} variant="primary" size="md">
                         <span className="flex items-center gap-1">
-                          {skill}
+                          {skill.name}
                           <button
                             onClick={() => removeSkill(idx)}
                             className="font-bold hover:text-blue-600 ml-1"
@@ -299,7 +398,7 @@ export default function ProfilePage() {
                   {profile.skills.length > 0 ? (
                     profile.skills.map((skill, idx) => (
                       <Badge key={idx} variant="primary" size="md">
-                        {skill}
+                        {skill.name}
                       </Badge>
                     ))
                   ) : (
@@ -314,7 +413,7 @@ export default function ProfilePage() {
               <FadeIn delay={200}>
                 <AnimatedButton
                   onClick={handleSaveProfile}
-                  disabled={saving}
+                  disabled={saving || savingVisibility}
                   loading={saving}
                   variant="primary"
                   size="lg"

@@ -14,11 +14,11 @@ interface StudentProfile {
     headline: string;
     bio?: string;
   };
-  academicInfo: {
-    cumulativeAverage: number;
-    academicStanding: string;
+  academicInfo?: {
+    cumulativeAverage?: number;
+    academicStanding?: string;
   };
-  skills: string[];
+  skills: Array<{ name: string }>;
   statistics: {
     connectionsCount: number;
     endorsementsReceived: number;
@@ -173,12 +173,14 @@ export default function StudentsPage() {
                   </div>
 
                   {/* Academic Standing */}
-                  <div className="mb-4">
-                    <Badge variant={getStandingColor(student.academicInfo.academicStanding) as any}>
-                      C.A: {student.academicInfo.cumulativeAverage.toFixed(2)} -{' '}
-                      {student.academicInfo.academicStanding}
-                    </Badge>
-                  </div>
+                  {typeof student.academicInfo?.cumulativeAverage === 'number' && (
+                    <div className="mb-4">
+                      <Badge variant={getStandingColor(student.academicInfo.academicStanding ?? '') as any}>
+                        C.A: {student.academicInfo.cumulativeAverage.toFixed(2)} -{' '}
+                        {student.academicInfo.academicStanding ?? 'N/A'}
+                      </Badge>
+                    </div>
+                  )}
 
                   {/* Skills */}
                   {student.skills.length > 0 && (
@@ -187,7 +189,7 @@ export default function StudentsPage() {
                       <div className="flex flex-wrap gap-1">
                         {student.skills.slice(0, 3).map((skill, idx) => (
                           <span key={idx} className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">
-                            {skill}
+                            {skill.name}
                           </span>
                         ))}
                         {student.skills.length > 3 && (

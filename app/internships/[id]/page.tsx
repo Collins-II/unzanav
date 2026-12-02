@@ -11,10 +11,12 @@ interface Internship {
   company: { _id: string; name: string; logo: string };
   location: string;
   remote: boolean;
+  blindReview?: boolean;
   duration: string;
   salary?: number;
   requiredSkills: string[];
   preferredSkills: string[];
+  minimumCumulativeAverage?: number | null;
   industry: string;
   experienceLevel: string;
   applicationDeadline: string;
@@ -30,6 +32,7 @@ export default function InternshipDetailPage() {
   const [applying, setApplying] = useState(false);
   const [showApplyForm, setShowApplyForm] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
+  const [applyError, setApplyError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchInternship();
@@ -52,33 +55,27 @@ export default function InternshipDetailPage() {
 
   async function handleApply(e: React.FormEvent) {
     e.preventDefault();
-    const studentId = localStorage.getItem('studentId');
-    if (!studentId) {
-      alert('Please log in to apply');
-      return;
-    }
-
     try {
       setApplying(true);
+      setApplyError(null);
       const res = await fetch('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          internship: params.id,
-          student: studentId,
+          internshipId: params.id,
           coverLetter,
         }),
       });
 
       const data = await res.json();
-      if (data.success) {
-        alert('Application submitted!');
+      if (res.ok && data.success) {
         router.push('/my-applications');
       } else {
-        alert(data.error || 'Failed to apply');
+        setApplyError(res.status === 401 ? 'Please sign in to apply.' : data.error || 'Failed to apply');
       }
     } catch (error) {
       console.error('Error:', error);
+      setApplyError('Could not submit your application. Please try again.');
     } finally {
       setApplying(false);
     }
@@ -147,10 +144,12 @@ export default function InternshipDetailPage() {
             <div className="mb-8">
               <h2 className="text-2xl font-bold mb-4">Description</h2>
               <p className="text-gray-700 whitespace-pre-wrap">{internship.description}</p>
+              {internship.blindReview && <p className="mt-3">Initial review hides your identity and application text until your application leaves that stage.</p>}
             </div>
 
             <div className="mb-8">
               <h3 className="text-lg font-bold mb-3">Required Skills</h3>
+              {typeof internship.minimumCumulativeAverage === 'number' && <p className="mb-3 text-sm text-gray-700">Employer&apos;s minimum C.A: {internship.minimumCumulativeAverage.toFixed(2)} / 5</p>}
               <div className="flex flex-wrap gap-2">
                 {internship.requiredSkills.map((skill) => (
                   <span key={skill} className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
@@ -192,6 +191,7 @@ export default function InternshipDetailPage() {
             {showApplyForm && (
               <form onSubmit={handleApply} className="p-6 bg-blue-50 rounded-lg">
                 <h3 className="text-xl font-bold mb-4">Apply for this Internship</h3>
+                {applyError && <p role="alert" className="mb-4 text-sm text-red-700">{applyError}</p>}
 
                 <div className="mb-4">
                   <label className="block text-gray-700 font-semibold mb-2">Cover Letter</label>

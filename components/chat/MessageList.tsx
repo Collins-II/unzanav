@@ -6,7 +6,7 @@ import { MoreVertical, Edit2, Trash2 } from "lucide-react";
 import type { IMessage } from "@/lib/database/models/Message";
 
 interface MessageListProps {
-  messages: IMessage[];
+  messages: (IMessage | any)[];
   currentUserId?: string;
   onDeleteMessage?: (messageId: string) => void;
   onEditMessage?: (messageId: string, text: string) => void;
@@ -124,7 +124,7 @@ export function MessageList({
                   {/* Message reactions */}
                   {message.reactions && message.reactions.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
-                      {message.reactions.map((reaction, idx) => (
+                      {message.reactions.map((reaction: any, idx: number) => (
                         <span
                           key={idx}
                           className={`rounded-full px-2 py-1 text-xs ${

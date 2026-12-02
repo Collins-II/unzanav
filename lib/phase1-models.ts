@@ -44,6 +44,9 @@ const studentProfessionalProfileSchema = new Schema(
         enum: ["EXCELLENT", "GOOD", "SATISFACTORY", "AT_RISK", "PROBATION"],
         default: "SATISFACTORY",
       },
+      shareAcademicStanding: { type: Boolean, default: false },
+      shareImportedAcademic: { type: Boolean, default: false },
+      useAcademicForMatching: { type: Boolean, default: false },
     },
     professionalProfile: {
       headline: { type: String, maxlength: 100 },
@@ -69,9 +72,9 @@ const studentProfessionalProfileSchema = new Schema(
         addedDate: Date,
       },
     ],
+    awards: [{ type: String, enum: ["profile_complete", "first_connection", "first_application"] }],
     experience: [
       {
-        _id: true,
         title: String,
         company: String,
         duration: String,
@@ -84,7 +87,6 @@ const studentProfessionalProfileSchema = new Schema(
     ],
     education: [
       {
-        _id: true,
         institution: String,
         degree: String,
         fieldOfStudy: String,
@@ -95,7 +97,6 @@ const studentProfessionalProfileSchema = new Schema(
     ],
     recommendations: [
       {
-        _id: true,
         from: {
           studentId: String,
           name: String,
@@ -112,7 +113,6 @@ const studentProfessionalProfileSchema = new Schema(
     ],
     certifications: [
       {
-        _id: true,
         name: String,
         issuer: String,
         issueDate: Date,
@@ -122,7 +122,6 @@ const studentProfessionalProfileSchema = new Schema(
     ],
     portfolio: [
       {
-        _id: true,
         title: String,
         description: String,
         link: String,
@@ -166,6 +165,7 @@ const connectionSchema = new Schema(
   {
     from: { type: String, required: true, index: true },
     to: { type: String, required: true, index: true },
+    pairKey: { type: String },
     status: {
       type: String,
       enum: ["pending", "connected", "blocked"],
@@ -178,7 +178,12 @@ const connectionSchema = new Schema(
   { timestamps: true }
 );
 
-connectionSchema.index({ from: 1, to: 1 }, { unique: true });
+connectionSchema.index({ from: 1, to: 1 }, {
+  name: "professional_pair_unique",
+  unique: true,
+  partialFilterExpression: { from: { $type: "string" }, to: { $type: "string" } },
+});
+connectionSchema.index({ pairKey: 1 }, { unique: true, sparse: true });
 connectionSchema.index({ status: 1 });
 
 // ============================================================================
@@ -217,7 +222,6 @@ const academicRecordSchema = new Schema(
     },
     courseRecords: [
       {
-        _id: true,
         courseCode: String,
         courseName: String,
         credits: Number,
@@ -235,7 +239,6 @@ const academicRecordSchema = new Schema(
     },
     warnings: [
       {
-        _id: true,
         type: {
           type: String,
           enum: ["low_gpa", "probation", "suspension"],
@@ -247,7 +250,6 @@ const academicRecordSchema = new Schema(
     ],
     achievements: [
       {
-        _id: true,
         name: String,
         description: String,
         dateAchieved: Date,
@@ -293,6 +295,10 @@ export const StudentProfessionalProfile = model(
   "StudentProfessionalProfile",
   studentProfessionalProfileSchema
 );
-export const Connection = model("Connection", connectionSchema);
+// The user-to-user connection model also uses the name "Connection". Keep this
+// model distinct while continuing to read the existing connections collection.
+export const Connection =
+  (mongoose.models.ProfessionalConnection as Model<ConnectionDoc> | undefined) ??
+  mongoose.model<ConnectionDoc>("ProfessionalConnection", connectionSchema, "connections");
 export const Endorsement = model("Endorsement", endorsementSchema);
 export const AcademicRecord = model("AcademicRecord", academicRecordSchema);

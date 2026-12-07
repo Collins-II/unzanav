@@ -27,6 +27,7 @@ export async function requestAdminBookings(
 ): Promise<{ bookings: CentralBooking[] } | { booking: CentralBooking }> {
   if (!getPortalConfig()) throw new BookingPolicyError("Central admin booking integration is not configured.", 503);
   if (!studentId) throw new BookingPolicyError("Please sign in again with your student ID.", 401);
+  const uncertainWrite = "Could not confirm your booking change. Check My bookings before trying again.";
   let response: Response;
   try {
     response = await portalRequest(`bookings${id ? `/${encodeURIComponent(id)}` : ""}`, {
@@ -35,15 +36,16 @@ export async function requestAdminBookings(
       body: method !== "GET" ? { ...body, studentId } : undefined,
     });
   } catch {
-    throw new BookingPolicyError("Central booking approval is temporarily unavailable. Please retry.", 502);
+    throw new BookingPolicyError(method === "GET" ? "Central booking approval is temporarily unavailable. Please retry." : uncertainWrite, 502);
   }
   let result;
   try {
     result = await response.json();
   } catch {
-    throw new BookingPolicyError("Central admin returned an invalid booking response.", 502);
+    throw new BookingPolicyError(method === "GET" ? "Central admin returned an invalid booking response." : uncertainWrite, 502);
   }
   if (!response.ok) {
+    if (method !== "GET" && response.status >= 500) throw new BookingPolicyError(uncertainWrite, 502);
     if (method === "GET" && response.status === 404) {
       if (result?.code === "STUDENT_NOT_FOUND") {
         throw new BookingPolicyError("Your student account is not active in central administration. Contact Student Services to have it registered or activated.", 404);
@@ -54,7 +56,7 @@ export async function requestAdminBookings(
     throw new BookingPolicyError(typeof result?.error === "string" ? result.error : "Central admin could not process this request.", response.status);
   }
   if (method === "GET" ? !Array.isArray(result?.bookings) : !result?.booking?._id) {
-    throw new BookingPolicyError("Central admin returned an invalid booking response.", 502);
+    throw new BookingPolicyError(method === "GET" ? "Central admin returned an invalid booking response." : uncertainWrite, 502);
   }
   return result;
 }

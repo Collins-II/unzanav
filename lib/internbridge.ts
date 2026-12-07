@@ -1,6 +1,7 @@
 import User from "@/lib/database/models/User";
 import { connectToDatabase } from "@/lib/database";
 import { z } from "zod";
+import { serviceUrl } from "./service-url.mjs";
 
 /** Server-side client for the external InternBridge recruiter platform. Never import this from client components: the API key must stay on the server. */
 
@@ -34,8 +35,6 @@ export class IbError extends Error {
   }
 }
 
-const baseUrl = () => (process.env.INTERNBRIDGE_URL || "http://localhost:4000").replace(/\/$/, "");
-
 const opportunitySchema = z.object({
   id: z.number(), company: z.string(), industry: z.string(), title: z.string(),
   description: z.string(), location: z.string().nullable(), workMode: z.string(),
@@ -49,14 +48,16 @@ const applicationSchema = z.object({
 
 async function ib<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
   const key = process.env.INTERNBRIDGE_API_KEY;
-  if (!key) throw new IbError("InternBridge is not configured.", 503);
+  const baseUrl = serviceUrl(process.env.INTERNBRIDGE_URL || "http://localhost:4000");
+  if (!key?.trim() || !baseUrl) throw new IbError("InternBridge is not configured securely.", 503);
   const submittingApplication = path === "/applications" && init.method === "POST";
   const uncertainApplication = "Could not confirm your application. Check My applications before trying again.";
   let res: Response;
   try {
-    res = await fetch(`${baseUrl()}/api/v1${path}`, {
+    res = await fetch(`${baseUrl}/api/v1${path}`, {
       ...init,
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(20000),
       headers: { ...init.headers, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     });

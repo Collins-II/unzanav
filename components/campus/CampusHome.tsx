@@ -26,13 +26,12 @@ import { BookingAccessNotice } from '@/components/bookings/BookingAccessNotice';
 import type { BookingAccess } from '@/lib/booking-policy';
 import { localDateKey } from '@/lib/booking-policy';
 import { campuses, campusFor, type CampusId } from '@/lib/campus-geography';
+import Loading from '@/app/loading';
 
 const CampusMap = dynamic(() => import('@/components/Map'), {
   ssr: false,
   loading: () => (
-    <div role="status" className="absolute inset-0 grid place-items-center bg-emerald-50 text-sm font-semibold text-emerald-800">
-      Loading the UNZA campus map...
-    </div>
+    <Loading />
   ),
 });
 

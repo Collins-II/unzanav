@@ -1,3 +1,5 @@
+import { serviceUrl } from "./service-url.mjs";
+
 /**
  * Single connection point between the UNZA student app and the central admin app.
  * Server-only: the integration key must never reach the browser, so client components
@@ -16,15 +18,9 @@ export type PortalConfig = { baseUrl: string; key: string };
 
 /** Returns `null` when ADMIN_APP_URL or STUDENT_APP_API_KEY is missing or invalid. */
 export function getPortalConfig(): PortalConfig | null {
-  const raw = process.env.ADMIN_APP_URL?.trim().replace(/\/+$/, "");
+  const raw = serviceUrl(process.env.ADMIN_APP_URL);
   const key = process.env.STUDENT_APP_API_KEY?.trim();
   if (!raw || !key) return null;
-  try {
-    const { protocol } = new URL(raw);
-    if (protocol !== "http:" && protocol !== "https:") return null;
-  } catch {
-    return null;
-  }
   return { baseUrl: raw, key };
 }
 
@@ -54,6 +50,7 @@ export async function portalRequest(path: string, init: PortalInit = {}): Promis
       method,
       headers: { "Content-Type": "application/json", "x-student-app-key": config.key },
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(PORTAL_TIMEOUT_MS),
       ...(method !== "GET" ? { body: JSON.stringify(init.body ?? {}) } : {}),
     });

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/database";
+import { apiErrorResponse } from "@/lib/database/errors";
 
 const placementSchema = z.enum(["wayfinding", "timetable", "notices"]);
 
@@ -21,7 +22,6 @@ export async function GET(request: Request) {
     ]).toArray();
     return Response.json({ sponsors: rows.slice(0, 10), hasMore: rows.length > 10, serverNow: now }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("GET /api/sponsorships:", error);
-    return Response.json({ error: "Sponsorship information is unavailable." }, { status: 500 });
+    return apiErrorResponse(error, "sponsorships.get", "Sponsorship information is unavailable.");
   }
 }

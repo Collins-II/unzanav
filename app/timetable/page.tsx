@@ -74,16 +74,22 @@ export default function TimetablePage() {
   const [cohort, setCohort] = useState('');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
-    fetch('/api/campus-data')
+    const controller = new AbortController();
+    setError('');
+    fetch('/api/campus-data', { signal: controller.signal })
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Unable to load campus data.');
         setData(json);
       })
-      .catch((e: Error) => setError(e.message));
-  }, []);
+      .catch((e: Error) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [loadAttempt]);
 
   const semesters = useMemo(() => [...new Set((data?.timetable ?? []).map((t) => t.semester))], [data]);
   const academicYears = useMemo(() => [...new Set((data?.timetable ?? []).map((t) => t.academicYear))].sort().reverse(), [data]);
@@ -156,7 +162,10 @@ export default function TimetablePage() {
       />
 
       <Sponsorships placement="timetable" />
-      {error && <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+        <p>{error}</p>
+        <button type="button" className="secondary-button mt-2" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Try again</button>
+      </div>}
       {exportError && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{exportError}</p>}
       {!data && !error && (
         <div role="status" className="flex min-h-64 items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white text-sm text-slate-600">

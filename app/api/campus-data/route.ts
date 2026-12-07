@@ -26,10 +26,21 @@ export async function GET(request: Request) {
 
   try {
     const res = await portalRequest("campus", { query });
+    if (res.status >= 500) {
+      console.error("Campus integration upstream failure:", { status: res.status });
+      return NextResponse.json({
+        error: "Central admin campus data is temporarily unavailable. Please try again shortly.",
+        retryable: true,
+      }, { status: 503, headers: { "Cache-Control": "private, no-store", "Retry-After": "5" } });
+    }
     const body = await res.json();
     return NextResponse.json(body, { status: res.status, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    console.error("Campus integration request failed:", error);
-    return NextResponse.json({ error: error instanceof PortalError ? error.message : "Invalid response from admin app." }, { status: error instanceof PortalError ? error.status : 502 });
+    console.error("Campus integration request failed:", error instanceof Error ? error.name : "UnknownError");
+    const unavailable = error instanceof PortalError;
+    return NextResponse.json({
+      error: unavailable ? error.message : "Invalid response from admin app.",
+      retryable: true,
+    }, { status: unavailable ? 503 : 502, headers: { "Cache-Control": "private, no-store", "Retry-After": "5" } });
   }
 }

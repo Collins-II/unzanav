@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, BookOpen, CalendarDays, Check, CheckCheck, Download, ExternalLink, FileText, ListChecks, Loader2, MapPin, Plus, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, Check, CheckCheck, Download, ExternalLink, FileText, ListChecks, Loader2, MapPin, Plus, Trash2, Upload, Users, Video, X } from "lucide-react";
 import { CIRCLE_DOCUMENT_ACCEPT, validateCircleDocument, validateCircleDraft, type CircleActivity, type CircleKind } from "@/lib/study-circles";
 import { MIN_CIRCLE_BOOKING_MEMBERS } from "@/lib/booking-policy";
+import { MAX_LIVE_PARTICIPANTS, type LiveParticipantInfo } from "@/lib/live-room";
 import { PdfReader } from "@/components/chat/PdfReader";
+import { LiveRoom } from "@/components/chat/LiveRoom";
 
 type ActivityPage = { activities: CircleActivity[]; nextCursor: string | null };
 type Props = { conversationId: string; userId: string; ownerId?: string; memberNames: Map<string, string> };
@@ -54,6 +56,7 @@ export function StudyCircle({ conversationId, userId, ownerId, memberNames }: Pr
   const [creating, setCreating] = useState<CircleKind | null>(null);
   const [reading, setReading] = useState<CircleActivity | null>(null);
   const [filter, setFilter] = useState<"all" | CircleKind>("all");
+  const [inLiveRoom, setInLiveRoom] = useState(false);
   const requestVersion = useRef(0);
   const endpoint = `/api/chat/conversations/${conversationId}/circle`;
 
@@ -151,6 +154,8 @@ export function StudyCircle({ conversationId, userId, ownerId, memberNames }: Pr
             })}
           </div>
         </section>
+
+        <LiveRoomCard endpoint={`/api/chat/conversations/${conversationId}/live`} memberNames={memberNames} open={inLiveRoom} onJoin={() => setInLiveRoom(true)} />
 
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <div className="flex min-w-0 items-start gap-3">
@@ -254,7 +259,49 @@ export function StudyCircle({ conversationId, userId, ownerId, memberNames }: Pr
         {hasMore && <button type="button" disabled={loading || busy} onClick={() => { setLoading(true); setPages((count) => count + 1); }} className={`${actionClass} w-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100`}>Load older activities</button>}
       </div>
       {reading?.document && <PdfReader key={reading.id} url={`${endpoint}/${reading.id}/document`} name={reading.document.name} onClose={() => setReading(null)} />}
+      {inLiveRoom && <LiveRoom conversationId={conversationId} userId={userId} memberNames={memberNames} onClose={() => setInLiveRoom(false)} />}
     </div>
+  );
+}
+
+function LiveRoomCard({ endpoint, memberNames, open, onJoin }: { endpoint: string; memberNames: Map<string, string>; open: boolean; onJoin: () => void }) {
+  const [participants, setParticipants] = useState<LiveParticipantInfo[]>([]);
+
+  useEffect(() => {
+    if (open) return; // The room itself keeps the roster while joined.
+    const controller = new AbortController();
+    const check = () => {
+      void fetch(endpoint, { cache: "no-store", signal: controller.signal })
+        .then((response) => response.ok ? response.json() : null)
+        .then((data) => {
+          if (!controller.signal.aborted && data) setParticipants(data.participants as LiveParticipantInfo[]);
+        })
+        .catch(() => undefined);
+    };
+    check();
+    const timer = setInterval(() => { if (!document.hidden) check(); }, 15000);
+    return () => { controller.abort(); clearInterval(timer); };
+  }, [endpoint, open]);
+
+  const names = participants.map((participant) => memberNames.get(participant.userId) || "A circle member");
+  const full = participants.length >= MAX_LIVE_PARTICIPANTS;
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Video className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <h4 className="text-sm font-semibold text-slate-900">Live study room</h4>
+          <p className="mt-1 break-words text-xs leading-relaxed text-slate-500">
+            {participants.length
+              ? `${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} ${participants.length === 1 ? "is" : "are"} in the room now.`
+              : `Meet over video with mic, camera and screen sharing, plus the resource shelf. Up to ${MAX_LIVE_PARTICIPANTS} participants.`}
+          </p>
+        </div>
+      </div>
+      <button type="button" disabled={full} onClick={onJoin} className={`${actionClass} ${full ? "bg-slate-100 text-slate-400" : "bg-emerald-700 text-white hover:bg-emerald-800"}`}>
+        <Video className="h-4 w-4" /> {full ? "Room is full" : participants.length ? `Join ${participants.length} in the room` : "Start a live room"}
+      </button>
+    </section>
   );
 }
 

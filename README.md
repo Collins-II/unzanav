@@ -14,7 +14,9 @@ Required environment variables:
 - `STUDENT_APP_API_KEY` (must match the key configured on the admin app)
 
 The integration key is never exposed to browser code. Browser requests go through this
-app's internal API routes.
+app's internal API routes. Integration clients require HTTPS for non-loopback hosts,
+reject redirects, and use normal certificate verification. HTTP is allowed only for
+local loopback development.
 
 For production, configure both deployment projects (for example, both Vercel projects):
 
@@ -95,6 +97,35 @@ Writes and real student workflows must be verified separately with an approved t
 Use InternBridge's `npm run dev` launcher so its MongoDB DNS configuration is
 preloaded in Next.js workers. These local servers do not provide HTTPS unless
 explicitly configured with trusted certificates; never disable TLS verification.
+The admin development server on port 3001 normally serves HTTP, so use
+`http://localhost:3001` unless a trusted HTTPS listener has actually been configured.
+For remote InternBridge, configure its HTTPS origin; a timeout requires checking
+network access and the deployment before its authentication can be verified.
+After an uncertain booking write, check My bookings before retrying to avoid
+accidentally submitting the same request twice.
+
+If timetable requests time out against a remote admin origin while developing
+locally, check `ADMIN_APP_URL` and restart the student server so it uses the
+current environment. A sponsorship `DATABASE_UNAVAILABLE` response indicates
+that MongoDB could not be reached; check cluster availability and network access,
+then retry. It is not evidence that there are no active sponsors.
+
+### MongoDB connection stability
+
+Each server process (here and in the central admin) opens one MongoDB client
+and keeps it for its lifetime. When the network drops, the driver reconnects
+on its own. The app does not create a new client during an outage, because
+that would leak sockets. It retries only a failed *initial* connection. Each
+app recycles idle sockets after 30 s and times out stalled sockets after 20 s,
+so retryable reads and writes switch to a fresh connection. It also waits up
+to 20 s for a server before returning `503 DATABASE_UNAVAILABLE`. SRV lookups
+use `DNS_SERVERS` (comma-separated). The default is `8.8.8.8,1.1.1.1`, because
+some local resolvers refuse SRV queries. Logs contain only error names and codes.
+
+These settings make the app recover faster. They cannot prevent outages caused
+by a network that resets established TLS connections. If the logs often show
+"connection lost", check your router/NAT, firewall or antivirus TLS
+inspection, VPN, or ISP.
 
 ## Academic assignment and assessments
 
@@ -161,6 +192,20 @@ Outlines in `lib/campus-geography.ts` must stay synchronized with the portal's `
 ## Study Circle resources
 
 Circle members can share links and PDF or DOCX files up to 4 MB on the resource shelf or attach them to a study session. The in-app PDF reader provides page and zoom controls; PDFs can also be downloaded, while DOCX files are downloaded. Resources remain on the shelf if their session is removed. Files are not virus-scanned, so only open material you trust and have permission to share.
+
+### Live study room
+
+Each Study Circle has a live room for up to 8 participants with microphone,
+camera and screen sharing, plus the circle's resource shelf for reading and
+downloading documents during the call. Audio and video flow directly between
+the participants' browsers (WebRTC); the server only relays small connection
+signals, which expire within a minute. A standard STUN server is used for
+network discovery and learns only the caller's public address — override it
+with `NEXT_PUBLIC_STUN_URLS` (comma-separated `stun:`/`stuns:` URLs). There is
+no TURN relay, so peers behind very strict NATs may fail to connect; a student
+who declines microphone and camera access can still join to watch and listen.
+Browsers require HTTPS (or localhost) for microphone, camera and screen
+capture. Calls are not recorded by the app.
 
 ## Validation and production launch
 

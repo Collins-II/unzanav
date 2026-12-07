@@ -1,4 +1,5 @@
 import nextEnv from "@next/env";
+import { serviceUrl } from "../lib/service-url.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -32,11 +33,11 @@ let failures = 0;
 for (const service of services) {
   let base;
   try {
-    base = new URL(service.url);
-    if (!["http:", "https:"].includes(base.protocol) || base.username || base.password ||
-      Object.values(service.headers).some(value => !value?.trim())) throw new Error();
+    const url = serviceUrl(service.url);
+    if (!url || Object.values(service.headers).some(value => !value?.trim())) throw new Error();
+    base = new URL(`${url}${service.prefix}`);
   } catch {
-    console.error(`FAIL ${service.name}: configure a valid service URL and server-only API key.`);
+    console.error(`FAIL ${service.name}: configure an HTTPS service URL (HTTP allowed only on loopback) and server-only API key.`);
     failures++;
     continue;
   }
@@ -44,7 +45,7 @@ for (const service of services) {
   for (const endpoint of service.endpoints) {
     const label = endpoint.path.split("?")[0];
     try {
-      const response = await fetch(new URL(`${service.prefix}${endpoint.path}`, base), {
+      const response = await fetch(new URL(endpoint.path, base), {
         headers: service.headers,
         cache: "no-store",
         redirect: "error",

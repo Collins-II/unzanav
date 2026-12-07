@@ -37,7 +37,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({
     if (rank === 1) return 'from-yellow-400 to-yellow-600';
     if (rank === 2) return 'from-gray-300 to-gray-500';
     if (rank === 3) return 'from-orange-400 to-orange-600';
-    return 'from-blue-400 to-blue-600';
+    return 'from-emerald-400 to-emerald-600';
   };
 
   const getMedalEmoji = (rank: number) => {
@@ -51,7 +51,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({
     <div
       className={`relative rounded-xl border transition-all duration-300 ${
         isCurrentUser
-          ? 'border-blue-400 dark:border-blue-500 bg-blue-50 dark:bg-blue-900/20 shadow-lg'
+          ? 'border-emerald-400 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 shadow-lg'
           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 shadow-sm hover:shadow-md'
       }`}
     >
@@ -68,7 +68,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({
       {/* Current User Indicator */}
       {isCurrentUser && (
         <div className="absolute top-4 right-4">
-          <span className="inline-block px-2 py-1 text-xs font-semibold bg-blue-600 text-white rounded-full">
+          <span className="inline-block px-2 py-1 text-xs font-semibold bg-emerald-600 text-white rounded-full">
             YOU
           </span>
         </div>

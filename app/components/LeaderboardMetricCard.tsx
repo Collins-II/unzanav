@@ -39,16 +39,16 @@ export const LeaderboardMetricCard: React.FC<LeaderboardMetricCardProps> = ({
     if (rank === 1) return 'from-yellow-400 to-yellow-600';
     if (rank === 2) return 'from-gray-300 to-gray-500';
     if (rank === 3) return 'from-orange-400 to-orange-600';
-    return 'from-blue-400 to-blue-600';
+    return 'from-emerald-400 to-emerald-600';
   };
 
   return (
     <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-50 to-blue-50/50 dark:from-blue-900/20 dark:to-blue-900/10 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-gradient-to-r from-emerald-50 to-emerald-50/50 dark:from-emerald-900/20 dark:to-emerald-900/10 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="text-blue-600 dark:text-blue-400">
+            <div className="text-emerald-600 dark:text-emerald-400">
               {metricIcon}
             </div>
             <div>
@@ -60,7 +60,7 @@ export const LeaderboardMetricCard: React.FC<LeaderboardMetricCardProps> = ({
               </p>
             </div>
           </div>
-          <Trophy className="w-5 h-5 text-blue-600 dark:text-blue-400 opacity-50" />
+          <Trophy className="w-5 h-5 text-emerald-600 dark:text-emerald-400 opacity-50" />
         </div>
       </div>
 
@@ -119,17 +119,17 @@ export const LeaderboardMetricCard: React.FC<LeaderboardMetricCardProps> = ({
         )}
 
         {/* User's Position */}
-        <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+        <div className="mb-6 p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium mb-1">
+              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mb-1">
                 Your Position
               </p>
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+                <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">
                   #{userRank}
                 </span>
-                <span className="text-sm text-blue-600 dark:text-blue-400">
+                <span className="text-sm text-emerald-600 dark:text-emerald-400">
                   {userMetricValue.toFixed(2)}
                 </span>
               </div>

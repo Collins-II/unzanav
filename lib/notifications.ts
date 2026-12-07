@@ -64,14 +64,14 @@ export const notificationIconMap: Record<NotificationType, string> = {
 export const notificationColorMap: Record<NotificationType, string> = {
   booking_confirmed: "bg-green-50 text-green-800 border-green-200",
   booking_cancelled: "bg-red-50 text-red-800 border-red-200",
-  booking_reminder: "bg-blue-50 text-blue-800 border-blue-200",
+  booking_reminder: "bg-emerald-50 text-emerald-800 border-emerald-200",
   room_available: "bg-emerald-50 text-emerald-800 border-emerald-200",
   payment_received: "bg-green-50 text-green-800 border-green-200",
   payment_failed: "bg-red-50 text-red-800 border-red-200",
   payment_reminder: "bg-yellow-50 text-yellow-800 border-yellow-200",
   system_alert: "bg-amber-50 text-amber-800 border-amber-200",
-  system_maintenance: "bg-purple-50 text-purple-800 border-purple-200",
-  system_announcement: "bg-blue-50 text-blue-800 border-blue-200",
+  system_maintenance: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  system_announcement: "bg-emerald-50 text-emerald-800 border-emerald-200",
   user_message: "bg-gray-50 text-gray-800 border-gray-200",
   room_release_soon: "bg-yellow-50 text-yellow-800 border-yellow-200",
 };
@@ -79,7 +79,7 @@ export const notificationColorMap: Record<NotificationType, string> = {
 // Badge color for priority levels
 export const priorityColorMap: Record<NotificationPriority, string> = {
   low: "bg-gray-200 text-gray-800",
-  normal: "bg-blue-200 text-blue-800",
+  normal: "bg-emerald-200 text-emerald-800",
   high: "bg-orange-200 text-orange-800",
   urgent: "bg-red-200 text-red-800",
 };

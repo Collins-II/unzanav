@@ -52,7 +52,7 @@ export const StudentProfileCard: React.FC<StudentProfileCardProps> = ({
     <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 p-6">
       <div className="flex items-start gap-4 mb-4">
         <div className="flex-shrink-0">
-          <div className="w-20 h-20 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
+          <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center">
             {profileImage ? (
               <img
                 src={profileImage}
@@ -81,7 +81,7 @@ export const StudentProfileCard: React.FC<StudentProfileCardProps> = ({
             {topSkills.map((skill) => (
               <span
                 key={skill}
-                className="inline-block bg-blue-50 text-blue-700 text-xs font-medium px-3 py-1 rounded-full"
+                className="inline-block bg-emerald-50 text-emerald-700 text-xs font-medium px-3 py-1 rounded-full"
               >
                 {skill}
               </span>
@@ -104,13 +104,13 @@ export const StudentProfileCard: React.FC<StudentProfileCardProps> = ({
       <div className="flex gap-2">
         <button
           onClick={() => onViewProfile(studentId)}
-          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
+          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
         >
           View Profile
         </button>
         <button
           onClick={() => onConnect(studentId)}
-          className="flex-1 border-2 border-blue-600 text-blue-600 hover:bg-blue-50 font-medium py-2 px-4 rounded-lg transition-colors duration-200"
+          className="flex-1 border-2 border-emerald-600 text-emerald-600 hover:bg-emerald-50 font-medium py-2 px-4 rounded-lg transition-colors duration-200"
         >
           Connect
         </button>

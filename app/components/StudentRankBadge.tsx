@@ -31,14 +31,14 @@ export const StudentRankBadge: React.FC<StudentRankBadgeProps> = ({
 
   const getRankColor = (rank: number) => {
     if (rank <= 10) return 'text-green-600 dark:text-green-400';
-    if (rank <= 25) return 'text-blue-600 dark:text-blue-400';
+    if (rank <= 25) return 'text-emerald-600 dark:text-emerald-400';
     if (rank <= 50) return 'text-yellow-600 dark:text-yellow-400';
     return 'text-orange-600 dark:text-orange-400';
   };
 
   const getPercentileColor = (percentile: number) => {
     if (percentile >= 80) return 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300';
-    if (percentile >= 60) return 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300';
+    if (percentile >= 60) return 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300';
     if (percentile >= 40) return 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300';
     return 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300';
   };
@@ -67,12 +67,12 @@ export const StudentRankBadge: React.FC<StudentRankBadgeProps> = ({
       )}
 
       {/* Metric Value */}
-      <div className="mb-6 p-4 bg-gradient-to-br from-blue-50 to-blue-50/50 dark:from-blue-900/20 dark:to-blue-900/10 rounded-lg border border-blue-100 dark:border-blue-900/50">
+      <div className="mb-6 p-4 bg-gradient-to-br from-emerald-50 to-emerald-50/50 dark:from-emerald-900/20 dark:to-emerald-900/10 rounded-lg border border-emerald-100 dark:border-emerald-900/50">
         <p className="text-xs text-gray-600 dark:text-gray-400 font-medium mb-2">
           {metricLabel}
         </p>
         <div className="flex items-center justify-between">
-          <span className="text-3xl font-bold text-blue-600 dark:text-blue-400">
+          <span className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
             {metricValue.toFixed(2)}
           </span>
           {rankChange !== null && (
@@ -107,7 +107,7 @@ export const StudentRankBadge: React.FC<StudentRankBadgeProps> = ({
           <div className="flex-1">
             <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-500"
+                className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 transition-all duration-500"
                 style={{ width: `${percentile}%` }}
               />
             </div>

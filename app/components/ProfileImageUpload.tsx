@@ -136,7 +136,7 @@ export default function ProfileImageUpload({
         ) : (
           <div
             onClick={() => !loading && fileInputRef.current?.click()}
-            className="mb-4 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 py-12 cursor-pointer transition hover:border-blue-400 hover:bg-blue-50"
+            className="mb-4 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 py-12 cursor-pointer transition hover:border-emerald-400 hover:bg-emerald-50"
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
@@ -174,7 +174,7 @@ export default function ProfileImageUpload({
 
       {/* File Info */}
       {selectedFile && (
-        <div className="mb-4 rounded-md bg-blue-50 p-3 text-sm text-blue-700">
+        <div className="mb-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">
           <p className="font-medium">{selectedFile.name}</p>
           <p className="text-xs">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
         </div>
@@ -187,7 +187,7 @@ export default function ProfileImageUpload({
             <button
               onClick={handleUpload}
               disabled={loading || !selectedFile}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:bg-blue-400"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:bg-emerald-400"
               aria-label="Upload image to cloud"
             >
               {loading ? (
@@ -215,7 +215,7 @@ export default function ProfileImageUpload({
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:bg-blue-400"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:bg-emerald-400"
             aria-label="Select profile image"
           >
             <Upload className="h-4 w-4" /> Choose Image

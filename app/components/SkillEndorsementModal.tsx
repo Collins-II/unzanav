@@ -135,13 +135,13 @@ export default function SkillEndorsementModal({
 
             {/* Endorsed Skills */}
             {endorsedSkills.length > 0 && (
-              <div className="mb-6 rounded-md bg-blue-50 p-4">
-                <p className="mb-2 text-sm font-semibold text-blue-900">Already Endorsed</p>
+              <div className="mb-6 rounded-md bg-emerald-50 p-4">
+                <p className="mb-2 text-sm font-semibold text-emerald-900">Already Endorsed</p>
                 <div className="flex flex-wrap gap-2">
                   {endorsedSkills.map((skill) => (
                     <span
                       key={skill}
-                      className="inline-flex items-center gap-1 rounded-full bg-blue-200 px-3 py-1 text-xs font-medium text-blue-700"
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-200 px-3 py-1 text-xs font-medium text-emerald-700"
                     >
                       <CheckCircle className="h-3 w-3" /> {skill}
                     </span>
@@ -155,7 +155,7 @@ export default function SkillEndorsementModal({
               <button
                 onClick={handleEndorse}
                 disabled={loading || !selectedSkill || availableSkills.length === 0}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:bg-blue-400"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:bg-emerald-400"
               >
                 {loading ? (
                   <>

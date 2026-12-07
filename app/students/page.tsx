@@ -1,257 +1,203 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { SearchIcon, Filter } from 'lucide-react';
-import { AnimatedCard, AnimatedList, AnimatedButton } from '@/components/ui/AnimatedCard';
-import { StudentGridSkeleton, PageHeaderSkeleton } from '@/components/ui/LoadingSkeletons';
-import { Pagination, EmptyState, Badge } from '@/components/ui/UtilityComponents';
-import { useToast } from '@/components/notifications/Toast';
+import { useSearchParams } from 'next/navigation';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Network, Search, ThumbsUp, Users } from 'lucide-react';
+import { StudentGridSkeleton } from '@/components/ui/LoadingSkeletons';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { StudentNetworkNav } from '@/components/network/StudentNetworkNav';
+import { ConnectionActions, type StudentConnection } from '@/components/network/ConnectionControl';
 
 interface StudentProfile {
   studentId: string;
-  professionalProfile: {
-    headline: string;
-    bio?: string;
+  professionalProfile: { headline?: string; bio?: string };
+  academicInfo?: { cumulativeAverage?: number; academicStanding?: string };
+  skills: { name: string }[];
+  statistics: { connectionsCount: number; endorsementsReceived: number };
+}
+
+function StudentDirectory() {
+  const [query, setQuery] = useState('');
+  const [skills, setSkills] = useState('');
+  const [standing, setStanding] = useState('');
+  const [search, setSearch] = useState({ query: '', skills: '', standing: '', page: 0 });
+  const [result, setResult] = useState<{ profiles: StudentProfile[]; total: number; pages: number }>({ profiles: [], total: 0, pages: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      setLoading(true);
+      setError('');
+      try {
+        const params = new URLSearchParams({ q: search.query, skills: search.skills, academicStanding: search.standing, page: String(search.page), limit: '12' });
+        const response = await fetch(`/api/students/search?${params}`, { signal: controller.signal, cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load students.');
+        if (!controller.signal.aborted) setResult({ profiles: data.profiles, total: data.pagination.total, pages: data.pagination.pages });
+      } catch (error) {
+        if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Could not load students.');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [search]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSearch({ query: query.trim(), skills: skills.trim(), standing, page: 0 });
+  }
+
+  function clear() {
+    setQuery(''); setSkills(''); setStanding('');
+    setSearch({ query: '', skills: '', standing: '', page: 0 });
+  }
+
+  return <>
+    <form className="ui-card space-y-4" onSubmit={submit} role="search" aria-label="Find students">
+      <div>
+        <label htmlFor="student-query" className="text-sm font-semibold">Search students</label>
+        <div className="relative mt-2">
+          <Search size={18} className="pointer-events-none absolute left-3.5 top-3.5 text-muted-foreground" aria-hidden="true" />
+          <input id="student-query" className="ui-input ui-input-icon" value={query} onChange={event => setQuery(event.target.value)} placeholder="Student ID, headline or skill" />
+        </div>
+      </div>
+      <div className="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div>
+          <label htmlFor="student-skills" className="text-xs font-medium text-muted-foreground">Skills</label>
+          <input id="student-skills" className="ui-input mt-2" value={skills} onChange={event => setSkills(event.target.value)} placeholder="e.g. Python, research" />
+        </div>
+        <div>
+          <label htmlFor="student-standing" className="text-xs font-medium text-muted-foreground">Shared academic standing</label>
+          <select id="student-standing" className="ui-input mt-2" value={standing} onChange={event => setStanding(event.target.value)}>
+            <option value="">All students</option>
+            <option value="EXCELLENT">Excellent</option><option value="GOOD">Good</option><option value="SATISFACTORY">Satisfactory</option><option value="AT_RISK">At risk</option><option value="PROBATION">Probation</option>
+          </select>
+        </div>
+        <button type="submit" className="ui-btn ui-btn-primary"><Search size={16} aria-hidden="true" /> Search</button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+        <p>Only public profiles appear here. Separate skills with commas to match any listed skill.</p>
+        <button type="button" className="font-semibold text-emerald-800 underline" onClick={clear}>Clear filters</button>
+      </div>
+    </form>
+
+    <section aria-label="Student search results" aria-busy={loading} className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-[var(--brand-ink)]">Student directory</h2>
+        <p role="status" className="text-sm text-muted-foreground">{loading ? 'Loading students...' : error ? 'Search unavailable' : `${result.total} ${result.total === 1 ? 'profile' : 'profiles'}`}</p>
+      </div>
+      {loading ? <StudentGridSkeleton count={6} /> : error ? <div className="ui-card space-y-4">
+        <p role="alert" className="text-sm text-red-700">{error}</p>
+        <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setSearch({ ...search })}>Try again</button>
+      </div> : result.profiles.length ? <>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {result.profiles.map(student => <article key={student.studentId} className="ui-card flex min-w-0 flex-col gap-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800"><Users size={22} aria-hidden="true" /></span>
+              <div className="min-w-0">
+                <h3 className="break-words font-semibold text-[var(--brand-ink)]"><Link className="hover:underline" href={`/students/${encodeURIComponent(student.studentId)}`}>{student.studentId}</Link></h3>
+                <p className="mt-1 break-words text-sm text-muted-foreground">{student.professionalProfile.headline || 'Student profile'}</p>
+              </div>
+            </div>
+            {student.professionalProfile.bio && <p className="line-clamp-2 break-words text-sm leading-6 text-muted-foreground">{student.professionalProfile.bio}</p>}
+            <div className="flex flex-wrap gap-2">
+              {student.skills.slice(0, 3).map(skill => <span key={skill.name} className="max-w-full break-words rounded-xl bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900">{skill.name}</span>)}
+              {student.skills.length > 3 && <span className="self-center text-xs text-muted-foreground">+{student.skills.length - 3} more</span>}
+              {!student.skills.length && <span className="text-xs text-muted-foreground">No skills listed</span>}
+            </div>
+            {typeof student.academicInfo?.cumulativeAverage === 'number' && <p className="text-xs text-muted-foreground">Shared C.A: <strong>{student.academicInfo.cumulativeAverage.toFixed(2)}</strong>{student.academicInfo.academicStanding ? ` · ${student.academicInfo.academicStanding.replace(/_/g, ' ').toLowerCase()}` : ''}</p>}
+            <div className="mt-auto flex flex-wrap gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><Network size={14} aria-hidden="true" />{student.statistics.connectionsCount} connections</span>
+              <span className="inline-flex items-center gap-1.5"><ThumbsUp size={14} aria-hidden="true" />{student.statistics.endorsementsReceived} endorsements</span>
+            </div>
+            <Link href={`/students/${encodeURIComponent(student.studentId)}`} className="ui-btn ui-btn-secondary">View profile <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          </article>)}
+        </div>
+        {result.pages > 1 && <nav aria-label="Directory pages" className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className="ui-btn ui-btn-secondary" disabled={search.page === 0} onClick={() => setSearch({ ...search, page: search.page - 1 })}><ArrowLeft size={16} aria-hidden="true" /> Previous</button>
+          <span className="text-sm text-muted-foreground">Page {search.page + 1} of {result.pages}</span>
+          <button type="button" className="ui-btn ui-btn-secondary" disabled={search.page + 1 >= result.pages} onClick={() => setSearch({ ...search, page: search.page + 1 })}>Next <ArrowRight size={16} aria-hidden="true" /></button>
+        </nav>}
+      </> : <div className="ui-card space-y-3 py-10 text-center">
+        <Users size={28} className="mx-auto text-emerald-700" aria-hidden="true" />
+        <h3 className="font-semibold">No students found</h3>
+        <p className="text-sm text-muted-foreground">Try a different student ID, skill or academic filter.</p>
+        <button type="button" className="ui-btn ui-btn-secondary" onClick={clear}>Clear filters</button>
+      </div>}
+    </section>
+  </>;
+}
+
+function StudentConnections() {
+  const [connections, setConnections] = useState<StudentConnection[]>([]);
+  const [viewer, setViewer] = useState('');
+  const [filter, setFilter] = useState<'connected' | 'incoming' | 'outgoing'>('connected');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const response = await fetch('/api/connections', { cache: 'no-store', signal });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not load connections.');
+    if (!signal?.aborted) { setConnections(data.connections); setViewer(data.studentId); setError(''); }
+  }, []);
+
+  const retry = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    try { await load(signal); }
+    catch (error) { if (!signal?.aborted) setError(error instanceof Error ? error.message : 'Could not load connections.'); }
+    finally { if (!signal?.aborted) setLoading(false); }
+  }, [load]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void retry(controller.signal);
+    return () => controller.abort();
+  }, [retry]);
+
+  const groups = {
+    connected: connections.filter(item => item.status === 'connected'),
+    incoming: connections.filter(item => item.status === 'pending' && item.to === viewer),
+    outgoing: connections.filter(item => item.status === 'pending' && item.from === viewer),
   };
-  academicInfo?: {
-    cumulativeAverage?: number;
-    academicStanding?: string;
-  };
-  skills: Array<{ name: string }>;
-  statistics: {
-    connectionsCount: number;
-    endorsementsReceived: number;
-  };
+  const labels = { connected: 'Connected', incoming: 'Received requests', outgoing: 'Sent requests' };
+
+  return <section className="ui-card space-y-6" aria-busy={loading} aria-labelledby="student-connections-title">
+    <div><h2 id="student-connections-title" className="text-lg font-semibold text-[var(--brand-ink)]">My connections</h2><p className="mt-2 text-sm text-muted-foreground">Manage your professional connections and pending requests.</p></div>
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Connection status">
+      {(['connected', 'incoming', 'outgoing'] as const).map(key => <button key={key} type="button" aria-pressed={filter === key} className={`ui-btn ${filter === key ? 'ui-btn-primary' : 'ui-btn-secondary'}`} onClick={() => setFilter(key)}>{labels[key]} <span>{loading ? '...' : groups[key].length}</span></button>)}
+    </div>
+    {loading ? <p role="status" className="text-sm text-muted-foreground">Loading connections...</p> : error ? <div className="space-y-3"><p role="alert" className="text-sm text-red-700">{error}</p><button type="button" className="ui-btn ui-btn-secondary" onClick={() => void retry()}>Try again</button></div> :
+      groups[filter].length ? <ul className="divide-y divide-border">{groups[filter].map(connection => {
+        const other = connection.from === viewer ? connection.to : connection.from;
+        return <li key={connection._id} className="flex flex-col justify-between gap-4 py-5 first:pt-0 sm:flex-row sm:items-center">
+          <div className="min-w-0"><Link className="break-words font-semibold text-emerald-800 hover:underline" href={`/students/${encodeURIComponent(other)}`}>{other} <ArrowUpRight size={14} className="inline" aria-hidden="true" /></Link><p className="mt-1 text-xs text-muted-foreground">{filter === 'incoming' ? 'Wants to connect with you' : filter === 'outgoing' ? 'Awaiting a response' : 'Professional connection'}</p></div>
+          <ConnectionActions studentId={other} viewer={viewer} connection={connection} onChanged={load} />
+        </li>;
+      })}</ul> : <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+        <Network size={28} className="mx-auto text-emerald-700" aria-hidden="true" />
+        <h3 className="mt-3 font-semibold">{filter === 'connected' ? 'No connections yet' : filter === 'incoming' ? 'No received requests' : 'No sent requests'}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{filter === 'connected' ? 'Open a student profile to send a connection request.' : 'Pending requests will appear here.'}</p>
+        <Link href="/students" className="ui-btn ui-btn-secondary mt-4">Browse students</Link>
+      </div>}
+    {connections.length === 100 && <p className="text-xs text-muted-foreground">Showing your 100 most recently updated connections and requests.</p>}
+  </section>;
+}
+
+function StudentsContent() {
+  const params = useSearchParams();
+  const isConnections = params.get('view') === 'connections';
+  return <div className="portal-content space-y-6">
+    <PageHeader eyebrow="Student community" title={isConnections ? 'My connections' : 'Students'} subtitle={isConnections ? 'Review requests and manage your student network.' : 'Find public student profiles by ID, skills and interests.'} />
+    <StudentNetworkNav active={isConnections ? 'connections' : 'discover'} />
+    {isConnections ? <StudentConnections /> : <StudentDirectory />}
+  </div>;
 }
 
 export default function StudentsPage() {
-  const toast = useToast();
-  const [query, setQuery] = useState('');
-  const [skills, setSkills] = useState('');
-  const [academicStanding, setAcademicStanding] = useState('');
-  const [results, setResults] = useState<StudentProfile[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-
-  const search = useCallback(
-    async (page = 0) => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (query) params.append('q', query);
-        if (skills) params.append('skills', skills);
-        if (academicStanding) params.append('academicStanding', academicStanding);
-        params.append('page', page.toString());
-        params.append('limit', '20');
-
-        const response = await fetch(`/api/students/search?${params}`);
-        if (!response.ok) throw new Error('Search failed');
-
-        const data = await response.json();
-        setResults(data.profiles);
-        setCurrentPage(data.pagination.page);
-        setTotalPages(data.pagination.pages);
-      } catch (err) {
-        console.error('Search error:', err);
-        toast.error('Search failed', 'Could not load students. Please try again.');
-        setResults([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [query, skills, academicStanding, toast]
-  );
-
-  useEffect(() => {
-    search(0);
-  }, [query, skills, academicStanding]);
-
-  const getStandingColor = (standing: string) => {
-    switch (standing) {
-      case 'EXCELLENT':
-        return 'success';
-      case 'GOOD':
-        return 'primary';
-      case 'SATISFACTORY':
-        return 'warning';
-      case 'AT_RISK':
-        return 'warning';
-      case 'PROBATION':
-        return 'error';
-      default:
-        return 'info';
-    }
-  };
-
-  if (loading && results.length === 0) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <PageHeaderSkeleton />
-        <div className="max-w-6xl mx-auto px-4 py-8">
-          <StudentGridSkeleton count={6} />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow animate-slide-down">
-        <div className="max-w-6xl mx-auto px-4 py-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-6">Discover Students</h1>
-
-          {/* Search & Filters */}
-          <div className="space-y-4">
-            {/* Main Search */}
-            <div className="relative animate-fade-in" style={{ animationDelay: '100ms' }}>
-              <SearchIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search by name, skills, or headline..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-              />
-            </div>
-
-            {/* Filter Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in" style={{ animationDelay: '150ms' }}>
-              <input
-                type="text"
-                placeholder="Filter by skills (comma-separated)"
-                value={skills}
-                onChange={(e) => setSkills(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-              />
-
-              <select
-                value={academicStanding}
-                onChange={(e) => setAcademicStanding(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-              >
-                <option value="">All Academic Standing</option>
-                <option value="EXCELLENT">Excellent (3.7+)</option>
-                <option value="GOOD">Good (3.3-3.69)</option>
-                <option value="SATISFACTORY">Satisfactory (2.8-3.29)</option>
-                <option value="AT_RISK">At Risk (2.0-2.79)</option>
-                <option value="PROBATION">Probation (&lt; 2.0)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Results */}
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        {results.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-              {results.map((student, idx) => (
-                <AnimatedCard
-                  key={student.studentId}
-                  animation="slideUp"
-                  delay={idx * 50}
-                  hover
-                  className="p-6 flex flex-col"
-                >
-                  {/* Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <Link href={`/students/${student.studentId}`}>
-                        <h3 className="text-lg font-bold text-gray-900 hover:text-blue-600 transition-colors">
-                          {student.studentId}
-                        </h3>
-                      </Link>
-                      <p className="text-sm text-gray-600">{student.professionalProfile.headline}</p>
-                    </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
-                      {student.studentId.charAt(0)}
-                    </div>
-                  </div>
-
-                  {/* Academic Standing */}
-                  {typeof student.academicInfo?.cumulativeAverage === 'number' && (
-                    <div className="mb-4">
-                      <Badge variant={getStandingColor(student.academicInfo.academicStanding ?? '') as any}>
-                        C.A: {student.academicInfo.cumulativeAverage.toFixed(2)} -{' '}
-                        {student.academicInfo.academicStanding ?? 'N/A'}
-                      </Badge>
-                    </div>
-                  )}
-
-                  {/* Skills */}
-                  {student.skills.length > 0 && (
-                    <div className="mb-4">
-                      <div className="text-xs font-semibold text-gray-700 mb-2">Skills</div>
-                      <div className="flex flex-wrap gap-1">
-                        {student.skills.slice(0, 3).map((skill, idx) => (
-                          <span key={idx} className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">
-                            {skill.name}
-                          </span>
-                        ))}
-                        {student.skills.length > 3 && (
-                          <span className="text-xs text-gray-500">+{student.skills.length - 3}</span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Stats */}
-                  <div className="flex gap-4 mb-4 text-sm text-gray-600 mt-auto">
-                    <div className="animate-fade-in">
-                      <div className="font-semibold text-gray-900">
-                        {student.statistics.connectionsCount}
-                      </div>
-                      <div className="text-xs">Connections</div>
-                    </div>
-                    <div className="animate-fade-in" style={{ animationDelay: '50ms' }}>
-                      <div className="font-semibold text-gray-900">
-                        {student.statistics.endorsementsReceived}
-                      </div>
-                      <div className="text-xs">Endorsements</div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <Link
-                    href={`/students/${student.studentId}`}
-                    className="w-full block text-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                  >
-                    View Profile
-                  </Link>
-                </AnimatedCard>
-              ))}
-            </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={(page) => search(page)}
-                loading={loading}
-              />
-            )}
-          </>
-        ) : (
-          <EmptyState
-            icon={<Filter className="w-16 h-16" />}
-            title="No students found"
-            message="Try adjusting your search filters or keywords"
-            action={{
-              label: 'Clear filters',
-              onClick: () => {
-                setQuery('');
-                setSkills('');
-                setAcademicStanding('');
-              },
-            }}
-          />
-        )}
-      </div>
-    </div>
-  );
+  return <Suspense fallback={<div className="portal-content"><p role="status">Loading student community...</p></div>}><StudentsContent /></Suspense>;
 }

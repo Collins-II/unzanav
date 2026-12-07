@@ -61,7 +61,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({
         {isOwnProfile && (
           <button
             onClick={() => setShowAddSkill(!showAddSkill)}
-            className="text-blue-600 hover:text-blue-700 font-semibold text-sm"
+            className="text-emerald-600 hover:text-emerald-700 font-semibold text-sm"
           >
             {showAddSkill ? '✕ Cancel' : '+ Add Skill'}
           </button>
@@ -69,18 +69,18 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({
       </div>
 
       {showAddSkill && isOwnProfile && (
-        <div className="mb-6 p-4 bg-blue-50 rounded-lg flex gap-2">
+        <div className="mb-6 p-4 bg-emerald-50 rounded-lg flex gap-2">
           <input
             type="text"
             value={newSkillName}
             onChange={(e) => setNewSkillName(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleAddSkill()}
             placeholder="Enter skill name..."
-            className="flex-1 px-3 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 px-3 py-2 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
           <button
             onClick={handleAddSkill}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
           >
             Add
           </button>
@@ -99,7 +99,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({
           {sortedSkills.map((skill) => (
             <div
               key={skill.id}
-              className="relative p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-colors duration-200"
+              className="relative p-4 border border-gray-200 rounded-lg hover:border-emerald-300 hover:bg-emerald-50 transition-colors duration-200"
               onMouseEnter={() => setHoveredSkillId(skill.id)}
               onMouseLeave={() => setHoveredSkillId(null)}
             >
@@ -119,7 +119,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({
                       className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors duration-200 ${
                         hasEndorsed[skill.id]
                           ? 'bg-gray-200 text-gray-600 cursor-not-allowed'
-                          : 'bg-blue-600 hover:bg-blue-700 text-white'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                       }`}
                     >
                       {hasEndorsed[skill.id] ? '✓ Endorsed' : 'Endorse'}
@@ -143,7 +143,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({
                   <div className="flex items-center gap-2">
                     {skill.topEndorsers.slice(0, 3).map((endorser, idx) => (
                       <div key={idx} className="flex items-center gap-1">
-                        <div className="w-6 h-6 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center text-xs text-white font-bold">
+                        <div className="w-6 h-6 bg-gradient-to-br from-emerald-400 to-emerald-400 rounded-full flex items-center justify-center text-xs text-white font-bold">
                           {endorser.name.charAt(0)}
                         </div>
                         <span className="text-xs text-gray-700">{endorser.name}</span>

@@ -32,7 +32,11 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'cumulative_average';
     const programme = searchParams.get('programme') || '';
-    const limit = Math.min(500, Math.max(1, parseInt(searchParams.get('limit') || '50')));
+    const requestedLimit = Number(searchParams.get('limit') ?? '50');
+    if (!['cumulative_average', 'connections', 'endorsements', 'points'].includes(type) || !Number.isSafeInteger(requestedLimit)) {
+      return NextResponse.json({ error: 'Invalid leaderboard category or limit.' }, { status: 400 });
+    }
+    const limit = Math.min(500, Math.max(1, requestedLimit));
 
     const filter: Record<string, any> = {
       'professionalProfile.visibility': 'public',
@@ -111,24 +115,28 @@ export async function GET(request: NextRequest) {
         'statistics.endorsementsReceived': 1,
         'education.programme': 1,
       })
-      .sort(sortField)
+      .sort({ [sortField.substring(1)]: -1, studentId: 1 })
       .limit(limit)
       .lean();
 
-    // Add rank
-    const ranked = leaderboard.map((student, index) => ({
-      ...student,
-      rank: index + 1,
-    }));
+    const valueFor = (student: typeof leaderboard[number]) => sortField === '-academicInfo.cumulativeAverage'
+      ? student.academicInfo?.cumulativeAverage ?? 0
+      : sortField === '-statistics.connectionsCount'
+        ? student.statistics?.connectionsCount ?? 0
+        : student.statistics?.endorsementsReceived ?? 0;
+    let previousValue: number | undefined;
+    let rank = 0;
+    const ranked = leaderboard.map((student, index) => {
+      const value = valueFor(student);
+      if (value !== previousValue) rank = index + 1;
+      previousValue = value;
+      return { ...student, rank };
+    });
 
     const currentProfile = session.user.studentId
       ? await StudentProfessionalProfile.findOne({ ...filter, studentId: session.user.studentId }).lean()
       : null;
-    const currentValue = sortField === '-academicInfo.cumulativeAverage'
-      ? currentProfile?.academicInfo?.cumulativeAverage
-      : sortField === '-statistics.connectionsCount'
-        ? currentProfile?.statistics?.connectionsCount
-        : currentProfile?.statistics?.endorsementsReceived;
+    const currentValue = currentProfile ? valueFor(currentProfile) : undefined;
     const currentUserRank = typeof currentValue === 'number'
       ? 1 + await StudentProfessionalProfile.countDocuments({
           ...filter,

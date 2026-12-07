@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "check:integrations": "node scripts/check-integrations.mjs",
     "test": "node --experimental-transform-types --experimental-test-module-mocks --test lib/*.test.mjs lib/database/*.test.mjs"
   },
   "dependencies": {

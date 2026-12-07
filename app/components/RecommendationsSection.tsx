@@ -28,11 +28,11 @@ const relationshipLabels: Record<string, string> = {
 };
 
 const relationshipColors: Record<string, string> = {
-  classmate: 'bg-blue-100 text-blue-800',
-  senior: 'bg-purple-100 text-purple-800',
+  classmate: 'bg-emerald-100 text-emerald-800',
+  senior: 'bg-emerald-100 text-emerald-800',
   junior: 'bg-green-100 text-green-800',
   mentor: 'bg-orange-100 text-orange-800',
-  peer: 'bg-indigo-100 text-indigo-800',
+  peer: 'bg-emerald-100 text-emerald-800',
 };
 
 export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
@@ -65,7 +65,7 @@ export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
         {isOwnProfile && onRequestRecommendation && (
           <button
             onClick={onRequestRecommendation}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 text-sm"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 text-sm"
           >
             + Request
           </button>
@@ -84,7 +84,7 @@ export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
           {isOwnProfile && onRequestRecommendation && (
             <button
               onClick={onRequestRecommendation}
-              className="inline-block mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
+              className="inline-block mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
             >
               Request a Recommendation
             </button>
@@ -99,7 +99,7 @@ export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
             >
               <div className="flex items-start gap-4 mb-3">
                 <div className="flex-shrink-0">
-                  <div className="w-12 h-12 bg-gradient-to-br from-indigo-400 to-blue-500 rounded-full flex items-center justify-center">
+                  <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-emerald-500 rounded-full flex items-center justify-center">
                     {rec.recommenderImage ? (
                       <img
                         src={rec.recommenderImage}
@@ -154,7 +154,7 @@ export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
                       ✉️ Message
                     </button>
                     {!isOwnProfile && (
-                      <button className="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-sm">
+                      <button className="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-sm">
                         👤 View Profile
                       </button>
                     )}
@@ -173,7 +173,7 @@ export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
       )}
 
       {recommendations.length > 0 && (
-        <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+        <div className="mt-6 p-4 bg-gradient-to-r from-emerald-50 to-emerald-50 rounded-lg border border-emerald-200">
           <div className="flex items-start gap-3">
             <span className="text-2xl">⭐</span>
             <div>

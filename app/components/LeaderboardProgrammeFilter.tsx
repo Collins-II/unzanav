@@ -42,12 +42,12 @@ export const LeaderboardProgrammeFilter: React.FC<LeaderboardProgrammeFilterProp
         disabled={disabled || isLoading}
         className={`w-full sm:w-auto flex items-center justify-between px-4 py-2 rounded-lg border transition-all ${
           isOpen
-            ? 'border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20'
+            ? 'border-emerald-500 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20'
             : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800'
         } ${disabled || isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:border-gray-400 dark:hover:border-gray-500 cursor-pointer'}`}
       >
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-blue-500 dark:bg-blue-400 opacity-75" />
+          <div className="w-3 h-3 rounded-full bg-emerald-500 dark:bg-emerald-400 opacity-75" />
           <span className="text-sm font-medium text-gray-900 dark:text-white">
             {isLoading ? 'Loading...' : getSelectedLabel()}
           </span>
@@ -72,13 +72,13 @@ export const LeaderboardProgrammeFilter: React.FC<LeaderboardProgrammeFilterProp
                 }}
                 className={`w-full flex items-center justify-between px-4 py-3 text-left transition-colors ${
                   selectedProgramme === option.id
-                    ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                    ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
                     : 'text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700'
                 }`}
               >
                 <span className="text-sm font-medium">{option.name}</span>
                 {selectedProgramme === option.id && (
-                  <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 )}
               </button>
             ))}

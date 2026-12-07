@@ -145,7 +145,7 @@ export default function AddConnectionModal({
                 disabled={loading}
                 className={`mt-2 w-full rounded-md border px-4 py-2 text-sm transition ${
                   errors.student ? "border-red-500" : "border-slate-300"
-                } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
                 aria-invalid={!!errors.student}
                 aria-describedby={errors.student ? "student-error" : undefined}
               />
@@ -169,7 +169,7 @@ export default function AddConnectionModal({
                       }}
                       className={`w-full px-4 py-2 text-left text-sm transition ${
                         selectedStudent === student.id
-                          ? "bg-blue-50 text-blue-700"
+                          ? "bg-emerald-50 text-emerald-700"
                           : "hover:bg-slate-50"
                       }`}
                     >
@@ -194,7 +194,7 @@ export default function AddConnectionModal({
                 maxLength={500}
                 rows={3}
                 disabled={loading}
-                className={`mt-2 w-full rounded-md border border-slate-300 px-4 py-2 text-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                className={`mt-2 w-full rounded-md border border-slate-300 px-4 py-2 text-sm transition focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
                   errors.message ? "border-red-500" : ""
                 }`}
                 aria-invalid={!!errors.message}
@@ -213,7 +213,7 @@ export default function AddConnectionModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:bg-blue-400"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:bg-emerald-400"
               >
                 {loading ? (
                   <>

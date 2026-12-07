@@ -173,7 +173,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 onClick={() => onRowClick?.(entry.id)}
                 className={`border-b border-gray-200 dark:border-gray-700 transition ${
                   entry.isCurrentUser
-                    ? 'bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40'
+                    ? 'bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
                     : 'hover:bg-gray-50 dark:hover:bg-gray-800'
                 } ${onRowClick ? 'cursor-pointer' : ''}`}
               >
@@ -202,7 +202,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 </td>
                 <td className="px-4 py-3 text-center">
                   {entry.isCurrentUser && (
-                    <span className="inline-block px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded">
+                    <span className="inline-block px-2 py-1 text-xs font-semibold bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 rounded">
                       You
                     </span>
                   )}
@@ -235,7 +235,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                     onClick={() => setCurrentPage(page)}
                     className={`w-8 h-8 rounded transition ${
                       currentPage === page
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-emerald-600 text-white'
                         : 'border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800'
                     }`}
                   >

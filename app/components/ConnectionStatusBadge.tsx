@@ -33,9 +33,9 @@ const statusConfig = {
   requested: {
     label: 'Requested',
     icon: Clock,
-    bgColor: 'bg-blue-50',
-    textColor: 'text-blue-700',
-    borderColor: 'border-blue-200'
+    bgColor: 'bg-emerald-50',
+    textColor: 'text-emerald-700',
+    borderColor: 'border-emerald-200'
   },
   not_connected: {
     label: 'Not Connected',
@@ -85,7 +85,7 @@ const ConnectionStatusBadge = React.memo<ConnectionStatusBadgeProps>(({
         <button
           onClick={() => handleAction(onConnect)}
           disabled={isDisabled}
-          className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+          className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-600 text-white rounded-full hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
         >
           <UserPlus size={16} />
           <span>Connect</span>

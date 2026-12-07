@@ -58,7 +58,7 @@ const AddConnectionButton = React.memo<AddConnectionButtonProps>(({
       <button
         onClick={() => setShowModal(true)}
         disabled={isDisabled}
-        className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Plus size={18} />
         <span>Add Connection</span>
@@ -81,7 +81,7 @@ const AddConnectionButton = React.memo<AddConnectionButtonProps>(({
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Hi! I'd like to connect with you..."
                   disabled={loading}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none h-24 disabled:bg-gray-50"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none h-24 disabled:bg-gray-50"
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   {message.length}/300 characters
@@ -104,7 +104,7 @@ const AddConnectionButton = React.memo<AddConnectionButtonProps>(({
               <button
                 onClick={handleSubmit}
                 disabled={loading || !message.trim()}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? 'Sending...' : 'Send Request'}
               </button>

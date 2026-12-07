@@ -31,21 +31,21 @@ const iconMap: Record<NotificationType, React.ReactNode> = {
 const colorMap: Record<NotificationType, string> = {
   booking_confirmed: "bg-emerald-100 text-emerald-700",
   booking_cancelled: "bg-red-100 text-red-700",
-  booking_reminder: "bg-blue-100 text-blue-700",
+  booking_reminder: "bg-emerald-100 text-emerald-700",
   room_available: "bg-green-100 text-green-700",
   payment_received: "bg-emerald-100 text-emerald-700",
   payment_failed: "bg-red-100 text-red-700",
   payment_reminder: "bg-amber-100 text-amber-700",
   system_alert: "bg-red-100 text-red-700",
   system_maintenance: "bg-orange-100 text-orange-700",
-  system_announcement: "bg-blue-100 text-blue-700",
+  system_announcement: "bg-emerald-100 text-emerald-700",
   user_message: "bg-slate-100 text-slate-700",
   room_release_soon: "bg-orange-100 text-orange-700",
 };
 
 const priorityColorMap: Record<string, string> = {
   low: "bg-slate-100 text-slate-700",
-  normal: "bg-blue-100 text-blue-700",
+  normal: "bg-emerald-100 text-emerald-700",
   high: "bg-orange-100 text-orange-700",
   urgent: "bg-red-100 text-red-700",
 };

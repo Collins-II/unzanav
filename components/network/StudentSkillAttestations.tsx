@@ -46,7 +46,7 @@ export default function StudentSkillAttestations() {
         <p className="font-medium">{item.skillName} · {item.company?.name ?? "Company unavailable"}</p>
         <p className="text-sm text-slate-600">{item.status}</p>
         <div className="mt-2 flex gap-2">
-          {item.status !== "approved" && <button type="button" disabled={busy} onClick={() => void decide(item._id, "approve")} className="rounded bg-blue-700 px-3 py-1 text-white disabled:opacity-50">Approve publication</button>}
+          {item.status !== "approved" && <button type="button" disabled={busy} onClick={() => void decide(item._id, "approve")} className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50">Approve publication</button>}
           {item.status === "pending" && <button type="button" disabled={busy} onClick={() => void decide(item._id, "decline")} className="rounded border px-3 py-1 disabled:opacity-50">Decline</button>}
           {item.status === "approved" && <button type="button" disabled={busy} onClick={() => void decide(item._id, "revoke")} className="rounded border px-3 py-1 disabled:opacity-50">Withdraw publication</button>}
         </div>

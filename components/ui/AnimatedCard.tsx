@@ -37,9 +37,9 @@ export const AnimatedCard = forwardRef<HTMLDivElement, AnimatedCardProps>(
     },
     ref
   ) => {
-    const baseClass = 'bg-white rounded-lg shadow';
-    const hoverClass = hover
-      ? 'transition-all duration-300 hover:shadow-lg hover:-translate-y-1 cursor-pointer'
+    const baseClass = 'border border-border bg-card text-card-foreground rounded-2xl shadow-sm';
+    const hoverClass = hover && onClick
+      ? 'transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 cursor-pointer'
       : 'transition-shadow duration-300';
 
     const animClass = animationClasses[animation] || animationClasses.fadeIn;
@@ -121,8 +121,8 @@ export const AnimatedButton = forwardRef<
     ref
   ) => {
     const variantClasses: Record<string, string> = {
-      primary: 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800',
-      secondary: 'bg-gray-200 text-gray-900 hover:bg-gray-300 active:bg-gray-400',
+      primary: 'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800',
+      secondary: 'border border-border bg-card text-foreground hover:bg-secondary active:bg-emerald-100',
       danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800',
     };
 
@@ -133,7 +133,7 @@ export const AnimatedButton = forwardRef<
     };
 
     const baseClass =
-      'rounded-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95';
+      'min-h-11 rounded-full font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95';
 
     return (
       <button

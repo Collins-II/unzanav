@@ -292,7 +292,7 @@ function NavigationContent() {
                 value={route.time}
               />
               <MetricCard
-                icon={<Compass className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-cyan-600" />}
+                icon={<Compass className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />}
                 label="Distance"
                 value={route.distance}
               />

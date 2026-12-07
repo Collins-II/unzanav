@@ -142,7 +142,7 @@ export default function EducationForm({
             disabled={loading}
             className={`mt-2 w-full rounded-md border px-4 py-2 text-sm transition ${
               errors.programme ? "border-red-500" : "border-slate-300"
-            } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+            } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
             aria-invalid={!!errors.programme}
             aria-describedby={errors.programme ? "programme-error" : undefined}
           />
@@ -167,7 +167,7 @@ export default function EducationForm({
             disabled={loading}
             className={`mt-2 w-full rounded-md border px-4 py-2 text-sm transition ${
               errors.institution ? "border-red-500" : "border-slate-300"
-            } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+            } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
             aria-invalid={!!errors.institution}
             aria-describedby={errors.institution ? "institution-error" : undefined}
           />
@@ -191,7 +191,7 @@ export default function EducationForm({
             disabled={loading}
             className={`mt-2 w-full rounded-md border px-4 py-2 text-sm transition ${
               errors.startDate ? "border-red-500" : "border-slate-300"
-            } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+            } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
             aria-invalid={!!errors.startDate}
             aria-describedby={errors.startDate ? "start-date-error" : undefined}
           />
@@ -232,7 +232,7 @@ export default function EducationForm({
               disabled={loading}
               className={`mt-2 w-full rounded-md border px-4 py-2 text-sm transition ${
                 errors.endDate ? "border-red-500" : "border-slate-300"
-              } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
               aria-invalid={!!errors.endDate}
               aria-describedby={errors.endDate ? "end-date-error" : undefined}
             />
@@ -249,7 +249,7 @@ export default function EducationForm({
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:bg-blue-400"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:bg-emerald-400"
             aria-label={`${mode === "add" ? "Add" : "Update"} education`}
           >
             {loading ? (

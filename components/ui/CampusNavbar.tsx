@@ -29,13 +29,13 @@ export function CampusNavbar() {
     { href: '/bookings', label: 'Bookings' },
     { href: '/timetable', label: 'Timetable' },
     { href: '/chat', label: 'Study circles' },
-    { href: '/commerce', label: 'Services' },
+    //{ href: '/commerce', label: 'Services' },
     ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }] : []),
   ];
 
   return (
     <div
-      className="pointer-events-auto relative flex min-w-0 items-center justify-between gap-3 max-[359px]:gap-2"
+      className="pointer-events-auto relative flex min-w-0 h-20 items-center justify-between gap-3 max-[359px]:gap-2"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && menuOpen) {
           setMenuOpen(false);

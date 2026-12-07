@@ -1,229 +1,103 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { CalendarClock, MapPin, ShieldCheck, Wallet } from "lucide-react";
+import type { IbOpportunity } from "@/lib/internbridge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { CompanyMark, MODE_LABELS, TYPE_LABELS, deadlineLabel } from "@/components/internships/shared";
 
-interface Internship {
-  _id: string;
-  title: string;
-  description: string;
-  company: { _id: string; name: string; logo: string };
-  location: string;
-  remote: boolean;
-  blindReview?: boolean;
-  duration: string;
-  salary?: number;
-  requiredSkills: string[];
-  preferredSkills: string[];
-  minimumCumulativeAverage?: number | null;
-  industry: string;
-  experienceLevel: string;
-  applicationDeadline: string;
-  startDate: string;
-  status: string;
-}
-
-export default function InternshipDetailPage() {
-  const params = useParams();
+export default function OpportunityDetailPage() {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [internship, setInternship] = useState<Internship | null>(null);
+  const [item, setItem] = useState<IbOpportunity | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
   const [applying, setApplying] = useState(false);
-  const [showApplyForm, setShowApplyForm] = useState(false);
-  const [coverLetter, setCoverLetter] = useState('');
-  const [applyError, setApplyError] = useState<string | null>(null);
+  const [applyError, setApplyError] = useState("");
 
   useEffect(() => {
-    fetchInternship();
-  }, [params.id]);
+    const controller = new AbortController();
+    fetch(`/api/internships/${id}`, { signal: controller.signal, cache: "no-store" })
+      .then(async res => {
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(res.status === 404 ? "This opportunity is closed or no longer available." : data.error || "Could not load this opportunity.");
+        setItem(data.data);
+      })
+      .catch(err => { if (!controller.signal.aborted) setLoadError(err instanceof Error ? err.message : "Could not load this opportunity."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [id]);
 
-  async function fetchInternship() {
-    try {
-      setLoading(true);
-      const res = await fetch(`/api/internships/${params.id}`);
-      const data = await res.json();
-      if (data.success) {
-        setInternship(data.data);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleApply(e: React.FormEvent) {
+  async function apply(e: React.FormEvent) {
     e.preventDefault();
+    setApplying(true); setApplyError("");
     try {
-      setApplying(true);
-      setApplyError(null);
-      const res = await fetch('/api/applications', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          internshipId: params.id,
-          coverLetter,
-        }),
+      const res = await fetch("/api/applications", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ opportunityId: Number(id), coverLetter: note }),
       });
-
       const data = await res.json();
-      if (res.ok && data.success) {
-        router.push('/my-applications');
-      } else {
-        setApplyError(res.status === 401 ? 'Please sign in to apply.' : data.error || 'Failed to apply');
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      setApplyError('Could not submit your application. Please try again.');
-    } finally {
-      setApplying(false);
-    }
+      if (!res.ok || !data.success) throw new Error(res.status === 409 ? "You have already applied to this opportunity." : data.error || "Could not submit your application.");
+      const params = new URLSearchParams({ applied: "1" });
+      if (data.warnings?.includes("performance_sync_failed")) params.set("sync", "failed");
+      if (data.warnings?.includes("achievement_update_failed")) params.set("achievement", "failed");
+      router.push(`/my-applications?${params}`);
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : "Could not submit your application.");
+    } finally { setApplying(false); }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 py-12 px-4 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
+  if (loading) return <section className="student-feature mx-auto max-w-4xl px-4 py-8"><div className="h-72 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" /></section>;
+  if (!item) return <section className="student-feature mx-auto max-w-4xl space-y-4 px-4 py-8">
+    <PageHeader eyebrow="Careers" title="Opportunity unavailable" backHref="/internships" subtitle={loadError} />
+    <Link href="/internships" className="ui-btn ui-btn-primary">Browse opportunities</Link>
+  </section>;
 
-  if (!internship) {
-    return (
-      <div className="min-h-screen bg-gray-50 py-12 px-4">
-        <div className="max-w-4xl mx-auto">
-          <p>Internship not found</p>
-          <Link href="/internships" className="text-blue-600">
-            Back to internships
-          </Link>
+  const closed = deadlineLabel(item.deadline) === "Closed";
+  return <section className="student-feature mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <PageHeader eyebrow={TYPE_LABELS[item.type] ?? item.type} title={item.title} backHref="/internships" subtitle={`${item.company} · ${item.industry}`} />
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <article className="ui-card space-y-6">
+        <div className="flex items-center gap-3"><CompanyMark name={item.company} size={52} />
+          <div><p className="font-semibold text-[var(--brand-ink)]">{item.company}</p><p className="text-sm text-slate-500">{item.industry}</p></div></div>
+        <div>
+          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-500">About the role</h2>
+          <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{item.description}</p>
         </div>
-      </div>
-    );
-  }
+        {item.skills.length > 0 && <div>
+          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-500">Skills they look for</h2>
+          <div className="flex flex-wrap gap-2">{item.skills.map(s => <span key={s} className="ui-badge ui-badge-success normal-case">{s}</span>)}</div>
+        </div>}
+      </article>
 
-  return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
-      <div className="max-w-4xl mx-auto">
-        <Link href="/internships" className="text-blue-600 mb-6">
-          ← Back
-        </Link>
-
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-          <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-8 text-white">
-            <h1 className="text-4xl font-bold mb-2">{internship.title}</h1>
-            <p className="text-blue-100 text-lg">{internship.company.name}</p>
-          </div>
-
-          <div className="p-8">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <div>
-                <p className="text-sm text-gray-600">Location</p>
-                <p className="font-semibold">{internship.location}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Duration</p>
-                <p className="font-semibold">{internship.duration}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Level</p>
-                <p className="font-semibold capitalize">{internship.experienceLevel}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Remote</p>
-                <p className="font-semibold">{internship.remote ? 'Yes' : 'No'}</p>
-              </div>
-            </div>
-
-            {internship.salary && (
-              <div className="mb-8 p-4 bg-green-50 rounded-lg">
-                <p className="text-green-800 font-semibold">💰 {internship.salary} per month</p>
-              </div>
-            )}
-
-            <div className="mb-8">
-              <h2 className="text-2xl font-bold mb-4">Description</h2>
-              <p className="text-gray-700 whitespace-pre-wrap">{internship.description}</p>
-              {internship.blindReview && <p className="mt-3">Initial review hides your identity and application text until your application leaves that stage.</p>}
-            </div>
-
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">Required Skills</h3>
-              {typeof internship.minimumCumulativeAverage === 'number' && <p className="mb-3 text-sm text-gray-700">Employer&apos;s minimum C.A: {internship.minimumCumulativeAverage.toFixed(2)} / 5</p>}
-              <div className="flex flex-wrap gap-2">
-                {internship.requiredSkills.map((skill) => (
-                  <span key={skill} className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {internship.preferredSkills.length > 0 && (
-              <div className="mb-8">
-                <h3 className="text-lg font-bold mb-3">Preferred Skills</h3>
-                <div className="flex flex-wrap gap-2">
-                  {internship.preferredSkills.map((skill) => (
-                    <span key={skill} className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <Link
-              href={`/companies/${internship.company._id}`}
-              className="mb-8 inline-block text-blue-600 hover:underline font-medium"
-            >
-              View Company Profile →
-            </Link>
-
-            {internship.status === 'active' && !showApplyForm && (
-              <button
-                onClick={() => setShowApplyForm(true)}
-                className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700"
-              >
-                Apply Now
-              </button>
-            )}
-
-            {showApplyForm && (
-              <form onSubmit={handleApply} className="p-6 bg-blue-50 rounded-lg">
-                <h3 className="text-xl font-bold mb-4">Apply for this Internship</h3>
-                {applyError && <p role="alert" className="mb-4 text-sm text-red-700">{applyError}</p>}
-
-                <div className="mb-4">
-                  <label className="block text-gray-700 font-semibold mb-2">Cover Letter</label>
-                  <textarea
-                    value={coverLetter}
-                    onChange={(e) => setCoverLetter(e.target.value)}
-                    placeholder="Tell us why you're interested..."
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg h-32"
-                  />
-                </div>
-
-                <div className="flex gap-4">
-                  <button
-                    type="submit"
-                    disabled={applying}
-                    className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {applying ? 'Submitting...' : 'Submit Application'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowApplyForm(false)}
-                    className="flex-1 bg-gray-300 text-gray-800 py-2 rounded-lg font-bold"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
+      <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <div className="ui-card space-y-3 text-sm text-slate-700">
+          {item.location && <p className="flex items-center gap-2"><MapPin size={15} aria-hidden="true" />{item.location} · {MODE_LABELS[item.workMode] ?? item.workMode}</p>}
+          {item.stipend && <p className="flex items-center gap-2"><Wallet size={15} aria-hidden="true" />{item.stipend}</p>}
+          <p className="flex items-center gap-2"><CalendarClock size={15} aria-hidden="true" />{deadlineLabel(item.deadline)}</p>
+          {!open && <button className="ui-btn ui-btn-primary w-full" disabled={closed} onClick={() => setOpen(true)}>{closed ? "Applications closed" : "Apply now"}</button>}
         </div>
-      </div>
+
+        {open && <form onSubmit={apply} className="ui-card space-y-3">
+          <h2 className="font-semibold text-[var(--brand-ink)]">Apply to {item.company}</h2>
+          {applyError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{applyError}</p>}
+          <label className="block text-sm font-medium text-slate-700">Why are you a good fit?
+            <textarea className="ui-input mt-1 h-32" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} placeholder="A few lines about your interest and relevant experience" />
+          </label>
+          <p className="flex gap-2 rounded-lg bg-[var(--brand-soft)] p-3 text-xs leading-relaxed text-[var(--brand-ink)]">
+            <ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <span>The recruiter receives your name, email, programme and skills. Academic results are sent when sharing is enabled in <Link href="/academic" className="font-semibold underline">Academic results</Link>. Turning sharing off does not currently remove results already sent to InternBridge.</span>
+          </p>
+          <div className="flex gap-2">
+            <button className="ui-btn ui-btn-primary flex-1" disabled={applying}>{applying ? "Submitting…" : "Submit application"}</button>
+            <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </form>}
+      </aside>
     </div>
-  );
+  </section>;
 }

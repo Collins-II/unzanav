@@ -202,7 +202,7 @@ export default function EditProfileForm({
             disabled={loading}
             className={`mt-2 w-full rounded-md border px-4 py-2 text-sm transition ${
               errors.headline ? "border-red-500" : "border-slate-300"
-            } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+            } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
             aria-invalid={!!errors.headline}
             aria-describedby={errors.headline ? "headline-error" : undefined}
           />
@@ -229,7 +229,7 @@ export default function EditProfileForm({
             disabled={loading}
             className={`mt-2 w-full rounded-md border px-4 py-2 text-sm transition ${
               errors.bio ? "border-red-500" : "border-slate-300"
-            } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+            } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
             aria-invalid={!!errors.bio}
             aria-describedby={errors.bio ? "bio-error" : undefined}
           />
@@ -249,7 +249,7 @@ export default function EditProfileForm({
               type="button"
               onClick={addSkill}
               disabled={loading}
-              className="inline-flex items-center gap-1 rounded bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700 hover:bg-blue-100"
+              className="inline-flex items-center gap-1 rounded bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
               aria-label="Add new skill"
             >
               <Plus className="h-4 w-4" /> Add
@@ -269,7 +269,7 @@ export default function EditProfileForm({
                   onChange={(e) => updateSkill(idx, e.target.value)}
                   placeholder="e.g., React, Python, UI Design"
                   disabled={loading}
-                  className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   aria-label={`Skill ${idx + 1}`}
                 />
                 <button
@@ -294,7 +294,7 @@ export default function EditProfileForm({
               type="button"
               onClick={addExperience}
               disabled={loading}
-              className="inline-flex items-center gap-1 rounded bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700 hover:bg-blue-100"
+              className="inline-flex items-center gap-1 rounded bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
               aria-label="Add new work experience"
             >
               <Plus className="h-4 w-4" /> Add
@@ -354,7 +354,7 @@ export default function EditProfileForm({
               type="button"
               onClick={addEducation}
               disabled={loading}
-              className="inline-flex items-center gap-1 rounded bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700 hover:bg-blue-100"
+              className="inline-flex items-center gap-1 rounded bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
               aria-label="Add new education entry"
             >
               <Plus className="h-4 w-4" /> Add
@@ -411,7 +411,7 @@ export default function EditProfileForm({
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:bg-blue-400"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:bg-emerald-400"
             aria-label="Save profile changes"
           >
             {loading ? (

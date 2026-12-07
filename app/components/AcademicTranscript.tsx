@@ -81,7 +81,7 @@ export const AcademicTranscript: React.FC<AcademicTranscriptProps> = ({
   const getGradeColor = (status: string): string => {
     switch (status) {
       case 'completed': return 'text-green-700';
-      case 'in_progress': return 'text-blue-700';
+      case 'in_progress': return 'text-emerald-700';
       case 'failed': return 'text-red-700';
       default: return 'text-gray-700';
     }
@@ -91,14 +91,14 @@ export const AcademicTranscript: React.FC<AcademicTranscriptProps> = ({
     <div className="bg-white rounded-lg shadow-md p-6">
       <h2 className="text-2xl font-bold text-gray-900 mb-6">Academic Transcript - {studentName}</h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 p-4 bg-gradient-to-r from-emerald-50 to-emerald-50 rounded-lg">
         <div>
           <div className="text-sm text-gray-600">Cumulative GPA</div>
-          <div className="text-2xl font-bold text-blue-600">{cumulativeGPA.toFixed(2)}</div>
+          <div className="text-2xl font-bold text-emerald-600">{cumulativeGPA.toFixed(2)}</div>
         </div>
         <div>
           <div className="text-sm text-gray-600">Cumulative C.A</div>
-          <div className="text-2xl font-bold text-indigo-600">{cumulativeCA.toFixed(2)}</div>
+          <div className="text-2xl font-bold text-emerald-600">{cumulativeCA.toFixed(2)}</div>
         </div>
         <div>
           <div className="text-sm text-gray-600">Current Standing</div>
@@ -106,7 +106,7 @@ export const AcademicTranscript: React.FC<AcademicTranscriptProps> = ({
         </div>
         <div>
           <div className="text-sm text-gray-600">Total Semesters</div>
-          <div className="text-2xl font-bold text-purple-600">{semesters.length}</div>
+          <div className="text-2xl font-bold text-emerald-600">{semesters.length}</div>
         </div>
       </div>
 

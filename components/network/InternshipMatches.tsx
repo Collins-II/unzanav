@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
+import type { IbOpportunity } from "@/lib/internbridge";
+import { CompanyMark } from "@/components/internships/shared";
 
-type Match = {
-  internship: { _id: string; title: string; location: string; company: { name: string } | null };
-  match: { matched: string[]; requiredCount: number };
-  academicMatch: "meets" | "below" | "unavailable" | "not-used" | "not-specified";
-};
-type Result = { recommendations: Match[]; hasSkills: boolean; truncated: boolean; academicOptIn?: boolean; academicAvailable?: boolean };
+type Match = { opportunity: IbOpportunity; match: { matched: string[]; requiredCount: number } };
+type Result = { recommendations: Match[]; hasSkills: boolean; truncated: boolean };
 
 export default function InternshipMatches() {
   const [result, setResult] = useState<Result | null>(null);
@@ -25,23 +24,31 @@ export default function InternshipMatches() {
     return () => { active = false; };
   }, []);
 
-  return <section className="mb-8 rounded-2xl border border-blue-100 bg-white p-6 shadow-sm" aria-labelledby="matches-heading">
-    <h2 id="matches-heading" className="text-xl font-bold text-slate-900">Matches for your skills</h2>
-    <p className="mt-1 text-sm text-slate-600">Based on exact skill names. With your separate consent, a verified C.A can break ties against employer-stated minimums. Demographic data is never used.</p>
-    {error ? <p role="alert" className="mt-4 text-red-700">{error}</p> : !result ? <p className="mt-4 text-slate-600">Loading matches...</p> : <>
-      {!result.hasSkills && <p className="mt-4 text-slate-600">Add skills to your <Link href="/profile" className="text-blue-700 underline">profile</Link> to see matches.</p>}
-      {result.hasSkills && result.recommendations.length === 0 && <p className="mt-4 text-slate-600">No matching required skills found in current listings.</p>}
-      {result.academicOptIn && !result.academicAvailable && <p className="mt-4 text-sm text-slate-600">No verified C.A is available for matching; skills alone are used.</p>}
-      {result.recommendations.length > 0 && <ul className="mt-4 grid gap-3 md:grid-cols-2">
-        {result.recommendations.map(({ internship, match, academicMatch }) => <li key={internship._id} className="rounded-xl border border-slate-200 p-4">
-          <Link href={`/internships/${internship._id}`} className="font-semibold text-blue-700 hover:underline">{internship.title}</Link>
-          <p className="text-sm text-slate-600">{internship.company?.name ?? "Company unavailable"} · {internship.location}</p>
-          <p className="mt-2 text-sm text-slate-700">{match.matched.length} of {match.requiredCount} required skills match: {match.matched.join(", ")}</p>
-          {academicMatch === "meets" && <p className="text-sm text-slate-600">Your verified C.A meets the stated minimum.</p>}
-          {academicMatch === "below" && <p className="text-sm text-slate-600">Your verified C.A is below the stated minimum; you can still review the opportunity.</p>}
-        </li>)}
-      </ul>}
-      {result.truncated && <p className="mt-3 text-xs text-slate-600">Matches use the 500 most recent open listings; browse all opportunities below.</p>}
-    </>}
+  if (error) return <MatchShell><p role="alert" className="text-sm text-red-700">{error}</p></MatchShell>;
+  if (!result) return null;
+  if (!result.hasSkills) {
+    return <MatchShell><p className="text-sm text-slate-600">Add skills to your <Link href="/profile" className="font-semibold text-[var(--brand)] underline">profile</Link> to see opportunities that match you.</p></MatchShell>;
+  }
+  if (result.recommendations.length === 0) return null;
+  return <MatchShell>
+    <ul className="grid gap-3 md:grid-cols-3">
+      {result.recommendations.slice(0, 3).map(({ opportunity, match }) => <li key={opportunity.id}>
+        <Link href={`/internships/${opportunity.id}`} className="flex h-full gap-3 rounded-xl border border-[var(--border)] bg-white p-4 transition hover:border-[var(--brand)]">
+          <CompanyMark name={opportunity.company} size={38} />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-[var(--brand-ink)]">{opportunity.title}</span>
+            <span className="block truncate text-xs text-slate-500">{opportunity.company}</span>
+            <span className="mt-1.5 block text-xs font-medium text-[var(--brand)]">{match.matched.length} of {match.requiredCount} skills match</span>
+          </span>
+        </Link>
+      </li>)}
+    </ul>
+  </MatchShell>;
+}
+
+function MatchShell({ children }: { children: React.ReactNode }) {
+  return <section className="mb-8 rounded-2xl border border-[var(--brand-highlight)] bg-[var(--brand-soft)] p-5" aria-labelledby="matches-heading">
+    <h2 id="matches-heading" className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--brand-ink)]"><Sparkles size={16} aria-hidden="true" />Matched to your skills</h2>
+    {children}
   </section>;
 }

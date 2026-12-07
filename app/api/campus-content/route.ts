@@ -5,7 +5,7 @@ import { authOptions } from "@/lib/authOptions";
 import { connectToDatabase } from "@/lib/database";
 import User from "@/lib/database/models/User";
 
-const kindSchema = z.enum(["graduate", "bursary", "resource"]);
+const kindSchema = z.literal("resource");
 
 export async function GET(request: Request) {
   try {
@@ -24,12 +24,11 @@ export async function GET(request: Request) {
     }
     const filter = {
       kind: kind.data, status: "published",
-      ...(kind.data === "resource" ? {} : { deadline: { $gt: new Date() } }),
       ...(search ? { $or: [{ courseCode: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } }, { courseName: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } }] } : {}),
     };
     const rows = await mongoose.connection.collection("campuscontent").find(filter, {
       projection: { kind: 1, title: 1, description: 1, organization: 1, eligibility: 1, url: 1, deadline: 1, courseCode: 1, courseName: 1 },
-    }).sort(kind.data === "resource" ? { courseCode: 1, title: 1, _id: 1 } : { deadline: 1, _id: 1 })
+    }).sort({ courseCode: 1, title: 1, _id: 1 })
       .skip((Number(rawPage) - 1) * 20).limit(21).toArray();
     return Response.json({ rows: rows.slice(0, 20), hasMore: rows.length > 20 }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

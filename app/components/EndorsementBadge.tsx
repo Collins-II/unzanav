@@ -62,7 +62,7 @@ const EndorsementBadge = React.memo<EndorsementBadgeProps>(({
         onMouseLeave={() => setShowEndorsers(false)}
         className="relative inline-block"
       >
-        <button className="inline-flex items-center gap-1 px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full hover:bg-blue-100 transition-colors text-sm font-medium">
+        <button className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full hover:bg-emerald-100 transition-colors text-sm font-medium">
           <span className="text-xs">{skillName}</span>
           <span className="ml-1 font-semibold">{count}</span>
         </button>
@@ -90,7 +90,7 @@ const EndorsementBadge = React.memo<EndorsementBadgeProps>(({
         <button
           onClick={handleEndorse}
           disabled={loading || endorsed}
-          className="p-1.5 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-1.5 text-gray-600 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title={endorsed ? 'Already endorsed' : 'Endorse this skill'}
         >
           <ThumbsUp size={16} fill={endorsed ? 'currentColor' : 'none'} />

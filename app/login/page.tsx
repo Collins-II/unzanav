@@ -233,7 +233,6 @@ function StudentAuthForm() {
         </small>
         <div className="login-footer-links">
           <Link href="/">Explore campus</Link>
-          <Link href="/employer/login">Employer sign in</Link>
           <a href="https://www.unza.zm" target="_blank" rel="noopener noreferrer">unza.zm</a>
         </div>
       </div>

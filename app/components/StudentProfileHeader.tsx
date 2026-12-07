@@ -33,7 +33,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg p-8 animate-pulse">
+      <div className="bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg p-8 animate-pulse">
         <div className="flex items-start gap-6">
           <div className="w-32 h-32 bg-gray-300 rounded-full" />
           <div className="flex-1">
@@ -47,11 +47,11 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
   }
 
   return (
-    <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg shadow-lg overflow-hidden">
+    <div className="bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg shadow-lg overflow-hidden">
       <div className="p-8">
         <div className="flex items-start gap-6">
           <div className="flex-shrink-0">
-            <div className="w-32 h-32 bg-gradient-to-br from-blue-300 to-indigo-400 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+            <div className="w-32 h-32 bg-gradient-to-br from-emerald-300 to-emerald-400 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
               {profileImage ? (
                 <img
                   src={profileImage}
@@ -68,10 +68,10 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
 
           <div className="flex-1 text-white">
             <h1 className="text-4xl font-bold mb-2">{name}</h1>
-            <p className="text-lg text-blue-100 mb-4">{headline}</p>
+            <p className="text-lg text-emerald-100 mb-4">{headline}</p>
 
             {bio && (
-              <p className="text-blue-50 mb-4 max-w-2xl leading-relaxed">
+              <p className="text-emerald-50 mb-4 max-w-2xl leading-relaxed">
                 {bio}
               </p>
             )}
@@ -86,7 +86,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
               {isOwnProfile && onEditProfile && (
                 <button
                   onClick={onEditProfile}
-                  className="bg-white text-indigo-600 hover:bg-blue-50 font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
+                  className="bg-white text-emerald-600 hover:bg-emerald-50 font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
                 >
                   ✎ Edit Profile
                 </button>
@@ -104,7 +104,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
                   ) : (
                     <button
                       onClick={onConnect}
-                      className="bg-white text-indigo-600 hover:bg-blue-50 font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
+                      className="bg-white text-emerald-600 hover:bg-emerald-50 font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
                     >
                       + Connect
                     </button>
@@ -116,12 +116,12 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
         </div>
       </div>
 
-      <div className="bg-blue-600 bg-opacity-50 px-8 py-4 flex gap-8">
+      <div className="bg-emerald-600 bg-opacity-50 px-8 py-4 flex gap-8">
         <div className="text-center">
           <div className="text-white text-sm opacity-80">Profile Completion</div>
           <div className="text-white text-xl font-bold">85%</div>
         </div>
-        <div className="text-center border-l border-blue-400">
+        <div className="text-center border-l border-emerald-400">
           <div className="text-white text-sm opacity-80 pl-8">Member Since</div>
           <div className="text-white text-xl font-bold pl-8">2024</div>
         </div>

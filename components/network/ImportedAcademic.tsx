@@ -43,17 +43,17 @@ export default function ImportedAcademic() {
     } finally { setWorking(false); }
   }
 
-  return <section className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50 p-4" aria-labelledby="imported-academic-heading">
-    <h2 id="imported-academic-heading" className="font-semibold text-emerald-950">Administrator-imported C.A</h2>
+  return <section className="ui-card" aria-labelledby="imported-academic-heading">
+    <h2 id="imported-academic-heading" className="text-lg font-semibold text-[var(--brand-ink)]">Imported academic information</h2>
     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     {!data && !error && <p className="mt-2 text-sm text-slate-600">Loading academic record...</p>}
     {data && <>
       <p className="mt-2 text-sm text-slate-700">{data.record
         ? `C.A: ${data.record.cumulativeAverage.toFixed(2)} · Imported ${new Date(data.record.verificationDate).toLocaleDateString()}`
-        : "No administrator-imported C.A is available yet."}</p>
-      <p className="mt-2 text-sm text-slate-600">An administrator records this value after checking a source; it is not independently verified by the platform.</p>
+        : "No imported C.A on record."}</p>
+      <p className="mt-2 text-sm text-slate-600">Recorded by campus administrators. This is not an official transcript or an independent verification.</p>
       <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
-        <input type="checkbox" className="mt-1" checked={data.sharing} disabled={working || (!data.record && !data.sharing)} onChange={event => void update(event.target.checked)} />
+        <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-700" checked={data.sharing} disabled={working || (!data.record && !data.sharing)} onChange={event => void update(event.target.checked)} />
         <span>Share my current and future imported C.A with people who can view my profile. I can withdraw this consent at any time. This does not add it to search or leaderboards.</span>
       </label>
     </>}

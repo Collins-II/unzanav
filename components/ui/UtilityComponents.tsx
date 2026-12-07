@@ -1,6 +1,6 @@
 'use client';
 
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -29,23 +29,27 @@ export function Modal({
   size = 'md',
   closeButton = true,
 }: ModalProps) {
-  if (!isOpen) return null;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (isOpen && !dialog.current?.open) dialog.current?.showModal();
+    else if (!isOpen && dialog.current?.open) dialog.current.close();
+  }, [isOpen]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 animate-fade-in"
-        onClick={onClose}
-      />
-
-      {/* Modal */}
-      <div
-        className={`${sizeClasses[size]} w-full mx-4 bg-white rounded-lg shadow-2xl z-10 animate-scale-in`}
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      className={`${sizeClasses[size]} m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] overflow-y-auto rounded-2xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-slate-950/50`}
+    >
+      {isOpen && <div
+        className="w-full"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+          <h2 id={titleId} className="text-lg font-semibold text-[var(--brand-ink)]">{title}</h2>
           {closeButton && (
             <button
               onClick={onClose}
@@ -66,8 +70,8 @@ export function Modal({
             {footer}
           </div>
         )}
-      </div>
-    </div>
+      </div>}
+    </dialog>
   );
 }
 
@@ -148,7 +152,7 @@ export function Pagination({
               disabled={loading}
               className={`px-3 py-2 rounded-lg transition-all duration-200 ${
                 currentPage === page - 1
-                  ? 'bg-blue-600 text-white animate-scale-in'
+                  ? 'bg-emerald-600 text-white animate-scale-in'
                   : 'border border-gray-300 text-gray-900 hover:bg-gray-50'
               } disabled:cursor-not-allowed`}
             >
@@ -194,7 +198,7 @@ export function EmptyState({ icon, title, message, action }: EmptyStateProps) {
       {action && (
         <button
           onClick={action.onClick}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
         >
           {action.label}
         </button>
@@ -217,7 +221,7 @@ export function Loader({ size = 'md', fullscreen = false }: LoaderProps) {
 
   const loader = (
     <div
-      className={`${sizeClasses[size]} border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin`}
+      className={`${sizeClasses[size]} border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin`}
     />
   );
 
@@ -240,11 +244,11 @@ interface BadgeProps {
 }
 
 const badgeVariants = {
-  primary: 'bg-blue-100 text-blue-800 border-blue-200',
+  primary: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   success: 'bg-green-100 text-green-800 border-green-200',
   warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   error: 'bg-red-100 text-red-800 border-red-200',
-  info: 'bg-purple-100 text-purple-800 border-purple-200',
+  info: 'bg-emerald-100 text-emerald-800 border-emerald-200',
 };
 
 const badgeSizes = {

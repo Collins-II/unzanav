@@ -1,5 +1,5 @@
-import { ContentDirectory } from "@/components/campus/ContentDirectory";
+import { redirect } from "next/navigation";
 
 export default function OpportunitiesPage() {
-  return <ContentDirectory />;
+  redirect("/internships");
 }

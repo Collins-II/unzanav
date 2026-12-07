@@ -5,16 +5,12 @@ import { authOptions } from "@/lib/authOptions";
 import { connectToDatabase } from "@/lib/database";
 import User from "@/lib/database/models/User";
 import Training from "@/lib/database/models/Training";
-import { getActiveEmployer } from "@/lib/employer-auth";
 import { Company } from "@/lib/phase2-models";
 
 const id = z.string().regex(/^[a-f\d]{24}$/i);
 const actionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("create"), title: z.string().trim().min(1).max(200), description: z.string().trim().min(1).max(5000), location: z.string().trim().min(1).max(500), startsAt: z.iso.datetime(), capacity: z.number().int().min(1).max(1000) }),
-  z.object({ action: z.literal("close"), id }),
   z.object({ action: z.literal("enroll"), id }),
   z.object({ action: z.literal("leave"), id }),
-  z.object({ action: z.literal("issueCertificate"), id, studentId: id }),
 ]);
 
 async function activeStudent() {
@@ -26,12 +22,6 @@ async function activeStudent() {
 
 export async function GET() {
   try {
-    const employer = await getActiveEmployer();
-    if (employer) {
-      const workshops = await Training.find({ company: employer.company })
-        .populate<{ attendees: { _id: mongoose.Types.ObjectId; name: string }[] }>("attendees", "name").sort({ startsAt: -1 }).limit(100).lean();
-      return Response.json({ workshops }, { headers: { "Cache-Control": "private, no-store" } });
-    }
     const student = await activeStudent();
     if (!student) return Response.json({ error: "Sign in to view training." }, { status: 401 });
     const workshops = await Training.find({ $or: [{ startsAt: { $gt: new Date() }, status: "open" }, { attendees: student._id }] })
@@ -58,24 +48,7 @@ export async function POST(request: Request) {
     const parsed = actionSchema.safeParse(body);
     if (!parsed.success) return Response.json({ error: "Check the training details." }, { status: 400 });
     const action = parsed.data;
-    if (action.action === "create" || action.action === "close" || action.action === "issueCertificate") {
-      const employer = await getActiveEmployer();
-      if (!employer) return Response.json({ error: "Employer access is unavailable." }, { status: 403 });
-      if (action.action === "create") {
-        const startsAt = new Date(action.startsAt);
-        if (startsAt <= new Date()) return Response.json({ error: "Training must start in the future." }, { status: 400 });
-        await Training.create({ company: employer.company, title: action.title, description: action.description, location: action.location, startsAt, capacity: action.capacity });
-      } else if (action.action === "close") {
-        const result = await Training.updateOne({ _id: action.id, company: employer.company, status: "open" }, { $set: { status: "closed" } });
-        if (!result.matchedCount) return Response.json({ error: "Training not found or already closed." }, { status: 409 });
-      } else {
-        const result = await Training.updateOne(
-          { _id: action.id, company: employer.company, startsAt: { $lte: new Date() }, attendees: action.studentId, "certificates.user": { $ne: action.studentId } },
-          { $push: { certificates: { user: action.studentId, issuedAt: new Date() } } }
-        );
-        if (!result.matchedCount) return Response.json({ error: "Workshop or attendee unavailable, or certificate already issued." }, { status: 409 });
-      }
-    } else {
+    {
       const student = await activeStudent();
       if (!student) return Response.json({ error: "Active student sign-in is required." }, { status: 401 });
       const workshop = await Training.findById(action.id).select("company").lean();

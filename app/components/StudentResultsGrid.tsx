@@ -45,7 +45,7 @@ const StudentProfileCard = React.memo<{
 
     <div className="space-y-2 mb-3">
       <div className="text-xs">
-        <span className="inline-block px-2 py-1 bg-blue-50 text-blue-700 rounded mr-2">
+        <span className="inline-block px-2 py-1 bg-emerald-50 text-emerald-700 rounded mr-2">
           {student.programme}
         </span>
         <span className="inline-block px-2 py-1 bg-green-50 text-green-700 rounded">
@@ -163,7 +163,7 @@ const StudentResultsGrid = React.memo<StudentResultsGridProps>(({
                     onClick={() => setPage(pageNum)}
                     className={`px-3 py-2 rounded-lg transition-colors ${
                       page === pageNum
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-emerald-600 text-white'
                         : 'border border-gray-300 hover:bg-gray-50'
                     }`}
                   >

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 type Assessment = {
   id: string; title: string; kind: string; mode: string; campus: string; room: string | null;
@@ -41,8 +42,8 @@ export default function AssessmentsPage() {
     document.addEventListener("visibilitychange", visible);
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", visible); requests.current++; };
   }, [load]);
-  return <main className="mx-auto max-w-4xl space-y-5 p-4 sm:p-8">
-    <header><h1 className="text-3xl font-bold">Quizzes, tests & exams</h1><p className="mt-2 text-slate-600">Your administrator-assigned programme and year determine available assessments. All times are Africa/Lusaka.</p></header>
+  return <section className="student-feature space-y-5">
+    <PageHeader eyebrow="Your academics" title="Quizzes, tests & exams" subtitle="Your administrator-assigned programme and year determine available assessments. All times are Africa/Lusaka." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">{error}</p>}
     <button className="ui-button" disabled={busy} onClick={() => void load()}>{busy ? "Loading..." : "Refresh assessments"}</button>
     {data?.assessments.length === 0 && <p>No published assessments for your programme and year. Contact campus staff if your academic assignment is missing.</p>}
@@ -67,5 +68,5 @@ export default function AssessmentsPage() {
         </div>}
       </article>;
     })}
-  </main>;
+  </section>;
 }

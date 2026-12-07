@@ -51,6 +51,51 @@ npm run dev
 
 App URL: `http://localhost:3000`
 
+Development uses Webpack, matching the production build. In this local setup,
+Turbopack repeatedly sent `HMR hash mismatch` reload commands and interrupted
+signed-in requests. Use `npm run dev` to keep the verified development mode.
+
+### Shared student UI
+
+Use the emerald `--brand` palette and semantic background/card/border tokens in `app/globals.css`.
+`PageHeader`, `ui-card`/`app-panel`, `ui-input`, and `ui-btn`/`primary-button` provide
+shared headings, rounded surfaces, form controls and actions. Keep red and amber for
+errors and warnings; avoid introducing a separate blue/purple accent theme. Public
+wayfinding maps retain their map/category colours. Shared dialogs use the native
+dialog top layer for keyboard focus and Escape dismissal, and animations respect
+the system's reduced-motion preference.
+
+The student profile supports headline/bio/skills editing, profile visibility,
+academic-sharing consent, imported academic information and milestones. Edits
+are drafts until saved; Cancel discards them. Employer verification requests and
+academic-based internship matching are not offered on this page: employer
+requests are no longer serviced here, and current opportunity suggestions use
+skills only. Existing records and backend consent settings are not deleted.
+
+Students, connections, leaderboards and profiles share the student community
+navigation. `/students?view=connections` manages received/sent requests and
+accepted professional connections using the same actions as student profiles.
+Endorse skills from a student's profile; endorsement totals update after a
+successful request. Peer endorsements are not academic or professional credentials.
+The directory searches student IDs, headlines, bios and skill names; skill filters
+match any comma-separated name, case-insensitively. Directory pages are zero-based
+in the API and one-based in the UI. Leaderboard categories have shareable URLs
+(for example `/leaderboard?type=points`); equal scores share a competition rank
+in every category. Academic sharing and profile visibility remain enforced by the API.
+
+### Checking external services
+
+Start the admin portal on `http://localhost:3001` and InternBridge on
+`http://localhost:4000`, then run `npm run check:integrations` from this app.
+The command verifies authenticated response shapes for all central admin integration
+GET endpoints and InternBridge opportunities/applications without printing keys or
+student records. Student-scoped checks use a nonexistent diagnostic identifier;
+an explicit `STUDENT_NOT_FOUND` confirms routing/authentication, not student eligibility.
+Writes and real student workflows must be verified separately with an approved test account.
+Use InternBridge's `npm run dev` launcher so its MongoDB DNS configuration is
+preloaded in Next.js workers. These local servers do not provide HTTPS unless
+explicitly configured with trusted certificates; never disable TLS verification.
+
 ## Academic assignment and assessments
 
 Registration uses the administrator-managed programme catalogue, which assigns department and campus automatically. The profile editor cannot change programme, department, campus or year; contact campus staff for academic reassignment. Existing legacy students are not assigned a guessed campus. Administrators must configure real programme mappings before new self-registration.
@@ -67,23 +112,19 @@ The legacy HTTP sample-data seed endpoints are disabled. The legacy admin statis
 
 Before deploying networking, a database administrator must reconcile the indexes on the shared `connections` collection. Legacy user connections and professional connections store different fields in that collection. An older non-partial unique `from_1_to_1` index rejects multiple legacy records; an older non-partial unique `user1_1_user2_1` index rejects multiple professional records. During a coordinated maintenance window, back up the database, stop connection writes, inspect existing indexes and duplicates, and replace those two indexes with the partial unique indexes declared in the corresponding model schemas. Ensure the sparse unique `pairKey` index is present, and review existing professional records for reverse-direction duplicates before enabling writes; existing records do not automatically acquire a pair key. The application attempts to create schema indexes automatically but cannot replace an incompatible existing index; verify the database indexes explicitly. The professional directional index is named `professional_pair_unique`.
 
-Signed-in students can apply to active internships before their application deadline and view their own applications under My Applications. Administrators create and manage companies and separate employer accounts in the admin portal. Employers sign in at `/employer/login` to submit internships and review applications for their assigned approved company. New listings require administrator approval; edits to active listings hide them until reapproved, while retaining existing applications. Rejected listings include administrator feedback and may be edited and resubmitted. Previously active listings remain published. Administrators must deliver initial passwords securely; deactivation, reassignment, password reset and company approval revocation invalidate or block access. Internship creation, approval, applications and notifications require a MongoDB deployment that supports transactions. The workflow has not yet been verified end to end against an isolated live database and is not production-ready.
+Careers displays opportunities from InternBridge and tracks applications there. Configure server-only `INTERNBRIDGE_URL` (locally `http://localhost:4000`) and `INTERNBRIDGE_API_KEY`, matching InternBridge's `CAMPUS_API_KEY`; use a strong unique key and HTTPS in production. The local InternBridge development server uses HTTP unless HTTPS is explicitly configured. If its health endpoint responds but authenticated requests fail, check InternBridge's database connection and DNS configuration. `/opportunities` redirects to the InternBridge feed. Legacy campus-managed graduate and bursary listings are no longer published to students. No historical records are deleted or automatically migrated.
 
-Active students can browse administrator-published graduate opportunities and bursaries, and search exam-prep links by course code or name. Graduate and bursary applications are external: eligibility is informational and the platform does not track those applications. Opportunities stop appearing at their deadline. Resources are links, not uploaded files; administrators must verify permission, safety and accuracy before publishing. Links open third-party sites, which have their own privacy policies.
+The application and optional profile sync send profile details to InternBridge; academic results are sent only when the imported-academic sharing setting is enabled. **Turning that setting off does not currently remove GPA or course records previously sent to InternBridge.** Do not rely on it as withdrawal of previously shared data. The integration requires end-to-end validation and a secure consent-revocation mechanism before production use.
+
+An application remains submitted if its subsequent course-results sync or local milestone update fails; the student is shown a warning. If submission times out or returns an unexpected upstream response, check My applications before retrying.
+
+Students can search exam-prep links by course code or name. Resources are links, not uploaded files; administrators must verify permission, safety and accuracy before publishing. Links open third-party sites, which have their own privacy policies.
 
 Administrators can schedule labelled sponsorships from approved companies on wayfinding, the timetable or the timetable's notices panel. Sponsorships appear only while published, within their scheduled interval and while the company remains approved. Sponsor information is public on the navigation page, refreshes periodically, and does not change campus notices or navigation. Scheduling uses the administrator's local time; times are saved as UTC. These workflows require the same MongoDB database in both applications and need end-to-end testing against an isolated database before deployment.
 
-After independently confirming that an internship was completed, an administrator can record completion from the admin portal's Companies & employer accounts page. An accepted offer alone does not qualify a student to review a company. Active students with a confirmed completion may publish one anonymous review per company; the application records the confirming administrator and time. Only reviews linked to a currently confirmed application contribute to displayed ratings. Administrators can revoke a confirmation with a recorded reason; linked reviews are retained but hidden until that same application is confirmed again. A hidden review still counts toward the one-review-per-company limit. Older reviews without completion evidence remain in the database but are not displayed or included in ratings; affected students may submit a new review after confirmation.
-
-Employers can add comma-separated required skills and an optional minimum C.A to internship listings. The student internship page shows up to ten matches based on case-insensitive exact skill names, ranking by the fraction of required skills matched. Only active, unexpired listings from approved companies are considered; the search is limited to the 500 most recent such listings and indicates when it is truncated. With a separate, revocable profile opt-in, a C.A from an academic record marked with a past or current verification date can break equal skill-match ties against an employer's stated minimum. It is not sent to employers through this feature; without an eligible record the match remains skills-only. Administrators can import C.A records in the admin portal after checking an authoritative source; the application does not independently verify the source. Imported C.A values do not update the separate legacy profile academic information. Demographics are never used. Matching does not infer skill equivalence or automatically decide application eligibility.
+The opportunities page offers skill matches from the first 50 InternBridge listings. Matching is informational and does not determine eligibility.
 
 Students can privately view an administrator-imported C.A on their professional profile. A separate, initially disabled consent allows current and future imported C.A values to appear on that profile for viewers allowed by its visibility settings; it can be withdrawn at any time. Existing academic-sharing and matching preferences do not grant this consent. Imported values are not included in directory filters or academic leaderboards, and the import does not assign an academic standing.
-
-For an accepted offer, the hiring employer may propose a skill attestation from the application workspace. The student receives an in-app notification and can approve, decline, or withdraw publication on their profile. Only approved attestations are visible to people permitted to view that profile. These are employer assertions, not independently checked credentials. Only the 100 most recent requests and published attestations are shown.
-
-Employers can edit or close active listings (without rejecting existing applications), schedule or reschedule interviews, share outcomes and feedback, schedule additional rounds after recording an outcome, and send text offer letters. Completed rounds are retained for the employer and student. Students can view a status timeline, respond to pending offers or withdraw an active application. Scheduling, feedback and offers create in-app student notifications in the same MongoDB transaction.
-
-Interview email reminders use SendGrid and an external scheduler; they are not active until configured. Set `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (a verified SendGrid sender), and a random `CRON_SECRET` of at least 32 characters on the student server. Configure a scheduler to call `GET /api/jobs/interview-reminders` over HTTPS with `Authorization: Bearer <CRON_SECRET>` every five minutes and monitor non-200 responses. The job processes at most 20 upcoming interviews per call, starting 24 hours before the interview (or at the next run for interviews scheduled within that window), and respects the student's email notification preference. It retries failures; delivery is at least once, so timeouts or crashes after provider acceptance may cause duplicates. SendGrid receives the student's email address and interview time. Scheduling and delivery have not been verified with a real provider or scheduler.
 
 The AI career advisor uses an independently operated local model service, not an external provider. Set `CAREER_AI_MODEL` to an installed model; use `CAREER_AI_PROTOCOL=ollama` (default) or `llama.cpp`. Optionally set `CAREER_AI_URL` to a loopback HTTP address (defaults to `http://127.0.0.1:11434` for Ollama or `http://127.0.0.1:8080` for llama.cpp). Without a configured and running service the advisor reports that it is unavailable. The question is sent to that local service; student profiles are not sent automatically. Small models can give unreliable advice.
 

@@ -4,7 +4,7 @@
  * go through this app's own `/api/*` routes.
  */
 
-export const PORTAL_TIMEOUT_MS = 8000;
+export const PORTAL_TIMEOUT_MS = 20000;
 
 export class PortalError extends Error {
   constructor(message: string, public status: number) {
@@ -58,7 +58,11 @@ export async function portalRequest(path: string, init: PortalInit = {}): Promis
       ...(method !== "GET" ? { body: JSON.stringify(init.body ?? {}) } : {}),
     });
   } catch (error) {
-    console.error("[portal] admin app unreachable", { path, error: error instanceof Error ? error.name : "UnknownError" });
+    const cause = error instanceof Error ? error.cause : undefined;
+    const code = cause && typeof cause === "object" && "code" in cause && typeof cause.code === "string" ? cause.code : undefined;
+    console.error("[portal] admin app unreachable", JSON.stringify({
+      path, origin: url.origin, error: error instanceof Error ? error.name : "UnknownError", code,
+    }));
     throw new PortalError("Central admin is temporarily unavailable.", 502);
   }
 }

@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   try {
     const res = await portalRequest("campus", { query });
     const body = await res.json();
-    return NextResponse.json(body, { status: res.status });
+    return NextResponse.json(body, { status: res.status, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Campus integration request failed:", error);
     return NextResponse.json({ error: error instanceof PortalError ? error.message : "Invalid response from admin app." }, { status: error instanceof PortalError ? error.status : 502 });

@@ -3,7 +3,6 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 
 import User from "@/lib/database/models/User";
-import Employer from "@/lib/database/models/Employer";
 import { connectToDatabase } from "@/lib/database";
 import { logApiError } from "@/lib/database/errors";
 import { clientIp, rateLimit, RateLimitError } from "@/lib/rate-limit";
@@ -109,58 +108,6 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
-    CredentialsProvider({
-      id: "employer",
-      name: "Employer",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials, req) {
-        const email = String(credentials?.email ?? "").trim().toLowerCase();
-        const password = String(credentials?.password ?? "");
-        if (!email || email.length > 254 || !password || password.length > 200) return null;
-        try {
-          rateLimit(`employer:ip:${clientIp(req?.headers)}`, 20, 15 * 60_000);
-          rateLimit(`employer:email:${email}`, 10, 15 * 60_000);
-        } catch (error) {
-          if (error instanceof RateLimitError) throw new Error(AUTH_ERRORS.rateLimited);
-          throw error;
-        }
-        try {
-          await connectToDatabase();
-          const employer = await Employer.findOne({ email }).select("+passwordHash +failedLogins +lockedUntil");
-          if (!employer || !employer.active) {
-            await bcrypt.compare(password, DUMMY_HASH);
-            return null;
-          }
-          if (employer.lockedUntil && employer.lockedUntil > new Date()) throw new Error(AUTH_ERRORS.locked);
-          if (!await bcrypt.compare(password, employer.passwordHash)) {
-            employer.failedLogins = (employer.failedLogins ?? 0) + 1;
-            if (employer.failedLogins >= MAX_FAILED_LOGINS) {
-              employer.lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60_000);
-              employer.failedLogins = 0;
-            }
-            await employer.save();
-            return null;
-          }
-          employer.failedLogins = 0;
-          employer.lockedUntil = undefined;
-          await employer.save();
-          return {
-            id: String(employer._id),
-            name: employer.name,
-            email: employer.email,
-            role: "employer",
-            sessionVersion: employer.sessionVersion,
-          };
-        } catch (error) {
-          if (error instanceof Error && error.message === AUTH_ERRORS.locked) throw error;
-          logApiError(error, "auth.employer");
-          throw new Error(AUTH_ERRORS.unavailable);
-        }
-      },
-    }),
   ],
   pages: {
     signIn: "/login",
@@ -171,7 +118,6 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.role = (user as { role?: string }).role;
         token.studentId = user.studentId;
-        token.sessionVersion = user.sessionVersion;
       }
       return token;
     },
@@ -180,7 +126,6 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.sub ?? "";
         session.user.role = (token.role as string | undefined) ?? "student";
         session.user.studentId = (token.studentId as string | undefined) ?? "";
-        session.user.sessionVersion = token.sessionVersion;
       }
       return session;
     },

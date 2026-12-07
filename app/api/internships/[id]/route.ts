@@ -1,38 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
-import { connectToDatabase } from "@/lib/database";
+import { NextResponse } from "next/server";
+import { IbError, getOpportunity } from "@/lib/internbridge";
+import { getStudentSession } from "@/lib/student-session";
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!await getStudentSession()) return NextResponse.json({ success: false, error: "Student sign-in required." }, { status: 401 });
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id < 1) return NextResponse.json({ success: false, error: "Opportunity not found" }, { status: 404 });
   try {
-    const { id } = await params;
-    await connectToDatabase();
-    const { Internship } = await import("@/lib/phase2-models");
-
-    const internship = await Internship.findById(id)
-      .populate<{ company: { name: string; logo?: string; industry: string; website?: string; verified: boolean } | null }>("company", "name logo industry website verified")
-      .lean()
-      .exec();
-
-    if (!internship || internship.status === "pending_review" || internship.status === "rejected" || !internship.company?.verified) {
-      return NextResponse.json({ success: false, error: "Internship not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: internship,
-    });
+    return NextResponse.json({ success: true, data: await getOpportunity(id) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    console.error("GET /api/internships/[id]:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch internship details" },
-      { status: 500 }
-    );
+    const status = error instanceof IbError ? error.status : 500;
+    return NextResponse.json({ success: false, error: error instanceof IbError ? error.message : "Failed to fetch opportunity" }, { status });
   }
 }
 
-export async function PUT() {
-  return NextResponse.json({ success: false, error: "Use the employer workspace to submit changes for review." }, { status: 410 });
+export function PUT() {
+  return NextResponse.json({ success: false, error: "Opportunities are managed on InternBridge." }, { status: 410 });
 }
 
-export async function DELETE() {
-  return NextResponse.json({ success: false, error: "Use the employer workspace to close a listing." }, { status: 410 });
+export function DELETE() {
+  return NextResponse.json({ success: false, error: "Opportunities are managed on InternBridge." }, { status: 410 });
 }

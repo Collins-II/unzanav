@@ -32,7 +32,7 @@ export const LeaderboardTypeSelector: React.FC<LeaderboardTypeSelectorProps> = (
           disabled={disabled}
           className={`flex-1 sm:flex-none px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
             activeType === type
-              ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-md scale-105'
+              ? 'bg-emerald-600 dark:bg-emerald-500 text-white shadow-md scale-105'
               : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
           } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
         >
@@ -48,7 +48,7 @@ export const LeaderboardTypeSelector: React.FC<LeaderboardTypeSelectorProps> = (
             activeType === type && (
               <div
                 key={type}
-                className="absolute inset-0 rounded-lg border-2 border-blue-500 dark:border-blue-400"
+                className="absolute inset-0 rounded-lg border-2 border-emerald-500 dark:border-emerald-400"
                 style={{
                   animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
                 }}

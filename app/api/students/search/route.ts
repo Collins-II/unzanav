@@ -1,7 +1,7 @@
 /**
  * GET /api/students/search - Search and filter students
  * Query params:
- *   - q: search query (skills, headline, bio)
+ *   - q: search query (student ID, skills, headline, bio)
  *   - skills: comma-separated skills filter
  *   - academicStanding: filter by academic standing
  *   - page: pagination (default 0)
@@ -31,28 +31,36 @@ export async function GET(request: NextRequest) {
     await connectToDatabase();
 
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q') || '';
+    const query = (searchParams.get('q') || '').trim();
     const skillsParam = searchParams.get('skills') || '';
     const academicStanding = searchParams.get('academicStanding') || '';
-    const page = Math.max(0, parseInt(searchParams.get('page') || '0'));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20')));
+    const requestedPage = Number(searchParams.get('page') ?? '0');
+    const requestedLimit = Number(searchParams.get('limit') ?? '20');
+    if (!Number.isSafeInteger(requestedPage) || !Number.isSafeInteger(requestedLimit)) {
+      return NextResponse.json({ error: 'Page and limit must be whole numbers.' }, { status: 400 });
+    }
+    const page = Math.max(0, requestedPage);
+    const limit = Math.min(100, Math.max(1, requestedLimit));
 
     const skip = page * limit;
 
     // Build filter
-    const filter: Record<string, any> = {
+    const filter: Record<string, unknown> = {
       'professionalProfile.visibility': 'public', // Only show public profiles
     };
 
-    // Text search on headline, bio, and skills
     if (query) {
-      filter.$text = { $search: query };
+      const pattern = { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+      filter.$or = ['studentId', 'professionalProfile.headline', 'professionalProfile.bio', 'skills.name']
+        .map(field => ({ [field]: pattern }));
     }
 
     // Filter by skills
     if (skillsParam) {
-      const skills = skillsParam.split(',').map(s => s.trim());
-      filter.skills = { $in: skills };
+      const skills = skillsParam.split(',').map(skill => skill.trim()).filter(Boolean);
+      if (skills.length) {
+        filter['skills.name'] = { $in: skills.map(skill => new RegExp(`^${skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) };
+      }
     }
 
     // Filter by academic standing
@@ -76,7 +84,7 @@ export async function GET(request: NextRequest) {
           'statistics.connectionsCount': 1,
           'statistics.endorsementsReceived': 1,
         })
-        .sort({ 'professionalProfile.viewCount': -1 })
+        .sort({ 'professionalProfile.viewCount': -1, studentId: 1 })
         .skip(skip)
         .limit(limit)
         .lean(),

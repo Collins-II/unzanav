@@ -1,7 +1,7 @@
 import nextEnv from "@next/env";
 import { serviceUrl } from "../lib/service-url.mjs";
 
-nextEnv.loadEnvConfig(process.cwd(), process.argv.includes("--development"));
+nextEnv.loadEnvConfig(process.cwd());
 
 const probeStudent = "integration-connectivity-check";
 const services = [

@@ -70,9 +70,6 @@ async function ib<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {})
   }
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401 || res.status >= 500) {
-      console.error(`InternBridge returned HTTP ${res.status} for ${init.method || "GET"}.`);
-    }
     // Upstream 401/5xx details are internal; only pass through client-actionable errors.
     const message = submittingApplication && res.status >= 500
       ? uncertainApplication

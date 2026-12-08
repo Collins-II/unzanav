@@ -26,6 +26,9 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const LECTURE_ROOM_FILTER = { spaceType: "lecture_room" };
 
+/** Weekday names indexed by central admin's numeric day-of-week convention (0 = Sunday). */
+export const ADMIN_WEEKDAYS: readonly string[] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 export function campusAvailabilitySlot(start: Date, end: Date) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Lusaka", year: "numeric", month: "2-digit", day: "2-digit",
@@ -35,7 +38,8 @@ export function campusAvailabilitySlot(start: Date, end: Date) {
   const from = parts(start);
   const to = parts(end);
   if (["year", "month", "day"].some((key) => from[key] !== to[key])) return null;
-  return { dayOfWeek: from.weekday, startTime: `${from.hour}:${from.minute}`, endTime: `${to.hour}:${to.minute}` };
+  // Central admin stores timetable days as numbers (0 = Sunday) in Africa/Lusaka time.
+  return { dayOfWeek: ADMIN_WEEKDAYS.indexOf(from.weekday), startTime: `${from.hour}:${from.minute}`, endTime: `${to.hour}:${to.minute}` };
 }
 
 export function isBookingPurpose(value: unknown): value is BookingPurpose {

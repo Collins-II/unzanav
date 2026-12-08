@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, Download, FileDown, LoaderCircle, Megaphone, Search, SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { Allocation } from '@/lib/timetable-pdf';
+import { ADMIN_WEEKDAYS } from '@/lib/booking-policy';
 import { Sponsorships } from '@/components/campus/Sponsorships';
 
 type Announcement = { _id: string; title: string; message: string; priority: string; createdAt: string };
@@ -83,7 +84,14 @@ export default function TimetablePage() {
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Unable to load campus data.');
-        setData(json);
+        // Central admin stores timetable days as numbers (0 = Sunday); this page works with weekday names.
+        setData({
+          ...json,
+          timetable: (json.timetable ?? []).map((row: Omit<Allocation, 'dayOfWeek'> & { dayOfWeek: number | string }) => ({
+            ...row,
+            dayOfWeek: typeof row.dayOfWeek === 'number' ? ADMIN_WEEKDAYS[row.dayOfWeek] ?? '' : row.dayOfWeek,
+          })),
+        });
       })
       .catch((e: Error) => {
         if (!controller.signal.aborted) setError(e.message);

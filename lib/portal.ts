@@ -8,6 +8,11 @@ import { serviceUrl } from "./service-url.mjs";
 
 export const PORTAL_TIMEOUT_MS = 20000;
 
+/** Idempotent reads get a second attempt after transient failures; writes are never auto-retried to avoid duplicate bookings. */
+const GET_ATTEMPT_TIMEOUTS_MS = [8000, 14000];
+const GET_RETRY_STATUSES = new Set([502, 503, 504]);
+const GET_RETRY_BACKOFF_MS = 300;
+
 export class PortalError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -37,6 +42,7 @@ type PortalInit = {
 
 /**
  * Calls an admin `/api/integration/*` endpoint with the shared key and a timeout.
+ * GET requests are retried once on network failures and transient 5xx responses.
  * Throws `PortalError` (503 when unconfigured, 502 when unreachable); the caller handles HTTP status codes.
  */
 export async function portalRequest(path: string, init: PortalInit = {}): Promise<Response> {
@@ -45,21 +51,33 @@ export async function portalRequest(path: string, init: PortalInit = {}): Promis
   const url = new URL(`${config.baseUrl}/api/integration/${path.replace(/^\/+/, "")}`);
   for (const [name, value] of Object.entries(init.query ?? {})) if (value) url.searchParams.set(name, value);
   const method = init.method ?? "GET";
-  try {
-    return await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json", "x-student-app-key": config.key },
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(PORTAL_TIMEOUT_MS),
-      ...(method !== "GET" ? { body: JSON.stringify(init.body ?? {}) } : {}),
-    });
-  } catch (error) {
-    const cause = error instanceof Error ? error.cause : undefined;
-    const code = cause && typeof cause === "object" && "code" in cause && typeof cause.code === "string" ? cause.code : undefined;
-    console.error("[portal] admin app unreachable", JSON.stringify({
-      path, origin: url.origin, error: error instanceof Error ? error.name : "UnknownError", code,
-    }));
-    throw new PortalError("Central admin is temporarily unavailable.", 502);
+  const attemptTimeouts = method === "GET" ? GET_ATTEMPT_TIMEOUTS_MS : [PORTAL_TIMEOUT_MS];
+  for (let attempt = 0; attempt < attemptTimeouts.length; attempt++) {
+    const lastAttempt = attempt === attemptTimeouts.length - 1;
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json", "x-student-app-key": config.key },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(attemptTimeouts[attempt]),
+        ...(method !== "GET" ? { body: JSON.stringify(init.body ?? {}) } : {}),
+      });
+      if (!lastAttempt && GET_RETRY_STATUSES.has(response.status)) {
+        console.error("[portal] retrying after transient admin response", JSON.stringify({ path, status: response.status, attempt }));
+        await new Promise((resolve) => setTimeout(resolve, GET_RETRY_BACKOFF_MS));
+        continue;
+      }
+      return response;
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined;
+      const code = cause && typeof cause === "object" && "code" in cause && typeof cause.code === "string" ? cause.code : undefined;
+      console.error("[portal] admin app unreachable", JSON.stringify({
+        path, origin: url.origin, error: error instanceof Error ? error.name : "UnknownError", code, attempt,
+      }));
+      if (lastAttempt) throw new PortalError("Central admin is temporarily unavailable.", 502);
+      await new Promise((resolve) => setTimeout(resolve, GET_RETRY_BACKOFF_MS));
+    }
   }
+  throw new PortalError("Central admin is temporarily unavailable.", 502);
 }

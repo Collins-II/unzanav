@@ -88,11 +88,14 @@ in every category. Academic sharing and profile visibility remain enforced by th
 ### Checking external services
 
 Start the admin portal on `http://localhost:3001` and InternBridge on
-`http://localhost:4000`, then run `npm run check:integrations` from this app.
+`http://localhost:4000`, then run `node scripts/check-integrations.mjs --development` from this app.
 The command verifies authenticated response shapes for all central admin integration
 GET endpoints and InternBridge opportunities/applications without printing keys or
 student records. Student-scoped checks use a nonexistent diagnostic identifier;
 an explicit `STUDENT_NOT_FOUND` confirms routing/authentication, not student eligibility.
+The `--development` flag loads the same environment files as `next dev`; omit it to
+check the production-style environment. Restart the student server after changing
+environment variables.
 Writes and real student workflows must be verified separately with an approved test account.
 Use InternBridge's `npm run dev` launcher so its MongoDB DNS configuration is
 preloaded in Next.js workers. These local servers do not provide HTTPS unless
@@ -143,7 +146,7 @@ The legacy HTTP sample-data seed endpoints are disabled. The legacy admin statis
 
 Before deploying networking, a database administrator must reconcile the indexes on the shared `connections` collection. Legacy user connections and professional connections store different fields in that collection. An older non-partial unique `from_1_to_1` index rejects multiple legacy records; an older non-partial unique `user1_1_user2_1` index rejects multiple professional records. During a coordinated maintenance window, back up the database, stop connection writes, inspect existing indexes and duplicates, and replace those two indexes with the partial unique indexes declared in the corresponding model schemas. Ensure the sparse unique `pairKey` index is present, and review existing professional records for reverse-direction duplicates before enabling writes; existing records do not automatically acquire a pair key. The application attempts to create schema indexes automatically but cannot replace an incompatible existing index; verify the database indexes explicitly. The professional directional index is named `professional_pair_unique`.
 
-Careers displays opportunities from InternBridge and tracks applications there. Configure server-only `INTERNBRIDGE_URL` (locally `http://localhost:4000`) and `INTERNBRIDGE_API_KEY`, matching InternBridge's `CAMPUS_API_KEY`; use a strong unique key and HTTPS in production. The local InternBridge development server uses HTTP unless HTTPS is explicitly configured. If its health endpoint responds but authenticated requests fail, check InternBridge's database connection and DNS configuration. `/opportunities` redirects to the InternBridge feed. Legacy campus-managed graduate and bursary listings are no longer published to students. No historical records are deleted or automatically migrated.
+Careers displays opportunities from InternBridge and tracks applications there. Configure server-only `INTERNBRIDGE_URL` (locally `http://localhost:4000`, production `https://internbridge-v1.vercel.app`) and `INTERNBRIDGE_API_KEY`, matching InternBridge's `CAMPUS_API_KEY`; use a strong unique key and HTTPS in production. The local InternBridge development server uses HTTP unless HTTPS is explicitly configured. If its health endpoint responds but authenticated requests fail, check InternBridge's database connection and DNS configuration. The student server logs upstream HTTP 401 and 5xx status codes without logging credentials or response bodies. `/opportunities` redirects to the InternBridge feed. Legacy campus-managed graduate and bursary listings are no longer published to students. No historical records are deleted or automatically migrated.
 
 The application and optional profile sync send profile details to InternBridge; academic results are sent only when the imported-academic sharing setting is enabled. **Turning that setting off does not currently remove GPA or course records previously sent to InternBridge.** Do not rely on it as withdrawal of previously shared data. The integration requires end-to-end validation and a secure consent-revocation mechanism before production use.
 

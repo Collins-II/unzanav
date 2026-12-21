@@ -69,7 +69,7 @@ export const authOptions: NextAuthOptions = {
           throw new Error(AUTH_ERRORS.unavailable);
         }
 
-        if (!user || !user.password || user.status !== "active" || user.role !== "student") {
+        if (!user || !user.password || user.status !== "active" || user.role !== "student" || user.loginDisabled) {
           await bcrypt.compare(password, DUMMY_HASH);
           return null;
         }

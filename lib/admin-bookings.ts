@@ -1,5 +1,8 @@
 import { BookingPolicyError } from "@/lib/bookings";
 import { getPortalConfig, portalRequest } from "@/lib/portal";
+import { activeCampusStudent } from "@/lib/admin-campus-data";
+import Booking from "@/lib/database/models/Booking";
+import "@/lib/database/models/Room";
 
 export type CentralBooking = {
   _id: string;
@@ -25,38 +28,36 @@ export async function requestAdminBookings(
   body?: Record<string, unknown>,
   id?: string
 ): Promise<{ bookings: CentralBooking[] } | { booking: CentralBooking }> {
-  if (!getPortalConfig()) throw new BookingPolicyError("Central admin booking integration is not configured.", 503);
   if (!studentId) throw new BookingPolicyError("Please sign in again with your student ID.", 401);
+  if (method === "GET") {
+    const student = await activeCampusStudent(studentId);
+    if (!student) throw new BookingPolicyError("Your student account is not active in central administration. Contact Student Services to have it registered or activated.", 404);
+    const bookings = await Booking.find({ user: student._id }).populate("room", "name code building").sort({ startTime: -1 }).lean();
+    return { bookings: JSON.parse(JSON.stringify(bookings)) as CentralBooking[] };
+  }
+  if (!getPortalConfig()) throw new BookingPolicyError("Central admin booking integration is not configured.", 503);
   const uncertainWrite = "Could not confirm your booking change. Check My bookings before trying again.";
   let response: Response;
   try {
     response = await portalRequest(`bookings${id ? `/${encodeURIComponent(id)}` : ""}`, {
       method,
-      query: method === "GET" ? { studentId } : undefined,
-      body: method !== "GET" ? { ...body, studentId } : undefined,
+      body: { ...body, studentId },
     });
   } catch {
-    throw new BookingPolicyError(method === "GET" ? "Central booking approval is temporarily unavailable. Please retry." : uncertainWrite, 502);
+    throw new BookingPolicyError(uncertainWrite, 502);
   }
   let result;
   try {
     result = await response.json();
   } catch {
-    throw new BookingPolicyError(method === "GET" ? "Central admin returned an invalid booking response." : uncertainWrite, 502);
+    throw new BookingPolicyError(uncertainWrite, 502);
   }
   if (!response.ok) {
-    if (method !== "GET" && response.status >= 500) throw new BookingPolicyError(uncertainWrite, 502);
-    if (method === "GET" && response.status === 404) {
-      if (result?.code === "STUDENT_NOT_FOUND") {
-        throw new BookingPolicyError("Your student account is not active in central administration. Contact Student Services to have it registered or activated.", 404);
-      }
-      console.error("Central bookings endpoint returned an unexpected 404.");
-      throw new BookingPolicyError("Central booking approval is temporarily unavailable. Please retry.", 502);
-    }
+    if (response.status >= 500) throw new BookingPolicyError(uncertainWrite, 502);
     throw new BookingPolicyError(typeof result?.error === "string" ? result.error : "Central admin could not process this request.", response.status);
   }
-  if (method === "GET" ? !Array.isArray(result?.bookings) : !result?.booking?._id) {
-    throw new BookingPolicyError(method === "GET" ? "Central admin returned an invalid booking response." : uncertainWrite, 502);
+  if (!result?.booking?._id) {
+    throw new BookingPolicyError(uncertainWrite, 502);
   }
   return result;
 }

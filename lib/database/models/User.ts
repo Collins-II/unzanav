@@ -11,7 +11,10 @@ export interface IUser extends Document<mongoose.Types.ObjectId> {
   campus?: "main" | "ridgeway";
   year?: string;
   phone?: string;
+  mainCourse?: mongoose.Types.ObjectId | null;
+  electiveCourses?: mongoose.Types.ObjectId[];
   status?: "active" | "pending" | "inactive";
+  loginDisabled?: boolean;
   alumniVerified?: boolean;
   failedLogins?: number;
   lockedUntil?: Date;
@@ -58,11 +61,17 @@ const userSchema = new Schema<IUser>(
     campus: { type: String, enum: ["main", "ridgeway"] },
     year: { type: String, trim: true },
     phone: { type: String, trim: true },
+    mainCourse: { type: Schema.Types.ObjectId, ref: "StudentCampusCourse", default: null },
+    electiveCourses: {
+      type: [{ type: Schema.Types.ObjectId, ref: "StudentCampusCourse" }],
+      default: [],
+    },
     status: {
       type: String,
       enum: ["active", "pending", "inactive"],
       default: "active",
     },
+    loginDisabled: { type: Boolean, default: false },
     alumniVerified: { type: Boolean, default: false },
     failedLogins: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, select: false },
@@ -97,4 +106,14 @@ const userSchema = new Schema<IUser>(
 );
 
 const User = (mongoose.models.User as mongoose.Model<IUser> | undefined) || mongoose.model<IUser>("User", userSchema);
+if (!User.schema.path("loginDisabled")) User.schema.add({ loginDisabled: { type: Boolean, default: false } });
+if (!User.schema.path("mainCourse")) User.schema.add({
+  mainCourse: { type: Schema.Types.ObjectId, ref: "StudentCampusCourse", default: null },
+});
+if (!User.schema.path("electiveCourses")) User.schema.add({
+  electiveCourses: {
+    type: [{ type: Schema.Types.ObjectId, ref: "StudentCampusCourse" }],
+    default: [],
+  },
+});
 export default User;

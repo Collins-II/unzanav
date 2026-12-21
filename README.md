@@ -5,8 +5,12 @@ and lecture room bookings.
 
 ## Central admin integration
 
-This app connects to the UNZA admin app through `lib/portal.ts`, which is the single
-integration entrypoint used by server-side routes and booking services.
+The student server reads programmes, published campus data, personal timetables
+and bookings directly from the shared MongoDB database. Personal data is scoped
+to the signed-in active student. Booking writes still go through the admin app
+to preserve its scheduling and transaction rules. Assessment reads and writes
+also use the admin app: reading assessments finalizes expired attempts.
+`lib/portal.ts` provides the server-side integration for these operations.
 
 Required environment variables:
 
@@ -34,7 +38,8 @@ For production, configure both deployment projects (for example, both Vercel pro
 
 Check `GET /api/programmes` on the student deployment after redeploying. A
 successful response contains `programmes`; staff must configure the real
-programme catalogue before registration can work. A 503 with **Student
+programme catalogue before registration can work. A database outage returns
+`DATABASE_UNAVAILABLE` rather than an empty catalogue. A 503 with **Student
 integration is not configured.** comes from the admin app and means its
 `STUDENT_APP_API_KEY` is absent or empty. **Central admin integration is not
 configured.** instead means the student app lacks a valid `ADMIN_APP_URL` or
@@ -104,9 +109,8 @@ network access and the deployment before its authentication can be verified.
 After an uncertain booking write, check My bookings before retrying to avoid
 accidentally submitting the same request twice.
 
-If timetable requests time out against a remote admin origin while developing
-locally, check `ADMIN_APP_URL` and restart the student server so it uses the
-current environment. A sponsorship `DATABASE_UNAVAILABLE` response indicates
+If timetable requests fail, check the shared MongoDB connection and cluster
+availability. A sponsorship `DATABASE_UNAVAILABLE` response indicates
 that MongoDB could not be reached; check cluster availability and network access,
 then retry. It is not evidence that there are no active sponsors.
 

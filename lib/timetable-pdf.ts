@@ -15,6 +15,8 @@ export type Allocation = {
   dayOfWeek: string;
   startTime: string;
   endTime: string;
+  startsOn?: string;
+  endsOn?: string;
   notes?: string;
 };
 

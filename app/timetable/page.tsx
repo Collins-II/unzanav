@@ -4,15 +4,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, Download, FileDown, LoaderCircle, Megaphone, Search, SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { Allocation } from '@/lib/timetable-pdf';
+import { toIcs } from '@/lib/timetable-calendar';
 import { ADMIN_WEEKDAYS } from '@/lib/booking-policy';
 import { Sponsorships } from '@/components/campus/Sponsorships';
 
 type Announcement = { _id: string; title: string; message: string; priority: string; createdAt: string };
 type Department = { _id: string; code: string; name: string };
-type CampusData = { timetable: Allocation[]; announcements: Announcement[]; departments: Department[] };
+type SelectedCourse = { _id: string; code: string; title: string };
+type CampusData = {
+  timetable: Allocation[]; announcements: Announcement[]; departments: Department[];
+  courseSelection: { mainCourse: SelectedCourse | null; electiveCourses: SelectedCourse[] };
+};
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const ICS_DAY: Record<string, string> = { Monday: 'MO', Tuesday: 'TU', Wednesday: 'WE', Thursday: 'TH', Friday: 'FR', Saturday: 'SA', Sunday: 'SU' };
 
 function download(filename: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -37,32 +41,6 @@ function toCsv(rows: Allocation[]) {
   return [header.map(csvCell).join(','), ...lines].join('\r\n');
 }
 
-// Weekly recurring events starting on the next occurrence of each weekday.
-function toIcs(rows: Allocation[]) {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const esc = (s: string) => s.replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
-  const events = rows.map((r) => {
-    const target = DAYS.indexOf(r.dayOfWeek) + 1;
-    const d = new Date();
-    d.setDate(d.getDate() + ((target - d.getDay() + 7) % 7));
-    const day = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-    const t = (s: string) => s.replace(':', '') + '00';
-    return [
-      'BEGIN:VEVENT',
-      `UID:${r._id}@unza-campus`,
-      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
-      `DTSTART:${day}T${t(r.startTime)}`,
-      `DTEND:${day}T${t(r.endTime)}`,
-      `RRULE:FREQ=WEEKLY;BYDAY=${ICS_DAY[r.dayOfWeek]}`,
-      `SUMMARY:${esc(`${r.course?.code ?? ''} ${r.course?.title ?? ''}`.trim())}`,
-      `LOCATION:${esc([r.room?.name, r.room?.building].filter(Boolean).join(', '))}`,
-      `DESCRIPTION:${esc(`Cohort: ${r.cohort}${r.lecturer ? `\nLecturer: ${r.lecturer}` : ''}`)}`,
-      'END:VEVENT',
-    ].join('\r\n');
-  });
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNZA Navigator//Timetable//EN', ...events, 'END:VCALENDAR'].join('\r\n');
-}
-
 const priorityClass = (p: string) =>
   p === 'urgent' ? 'border-red-300 bg-red-50' : p === 'high' ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white';
 
@@ -80,7 +58,7 @@ export default function TimetablePage() {
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    fetch('/api/campus-data', { signal: controller.signal })
+    fetch('/api/personal-timetable', { signal: controller.signal })
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Unable to load campus data.');
@@ -151,7 +129,7 @@ export default function TimetablePage() {
       <div>
       <PageHeader
         title="Timetable"
-        subtitle="Your week, clearly planned. Find your classes and keep a copy for offline use."
+        subtitle="Your published enrolled sections, including carry-over courses. Contact your administrator if a class is missing."
         backHref="/dashboard"
         actions={
           <>
@@ -183,6 +161,31 @@ export default function TimetablePage() {
 
       {data && (
         <div className="space-y-6">
+          <section aria-labelledby="courses-title" className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">Academic selection</p>
+                <h2 id="courses-title" className="mt-1 text-lg font-bold text-emerald-950">Your courses</h2>
+              </div>
+              <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800">
+                {data.courseSelection ? 1 + data.courseSelection.electiveCourses.length : 0} selected
+              </span>
+            </div>
+            {data.courseSelection?.mainCourse ? <>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <article className="rounded-xl border border-emerald-200 bg-white p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Main course</p>
+                  <p className="mt-2 font-semibold text-emerald-950">{data.courseSelection.mainCourse.code}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{data.courseSelection.mainCourse.title}</p>
+                </article>
+                {data.courseSelection.electiveCourses.map((course) => <article key={course._id} className="rounded-xl border border-slate-200 bg-white p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Elective</p>
+                  <p className="mt-2 font-semibold text-emerald-950">{course.code}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{course.title}</p>
+                </article>)}
+              </div>
+            </> : <p className="mt-3 text-sm leading-6 text-slate-600">Your academic course selection has not been assigned yet. Contact your administrator.</p>}
+          </section>
           <section aria-labelledby="filters-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 id="filters-title" className="flex items-center gap-2 text-sm font-semibold text-emerald-950">
@@ -220,7 +223,7 @@ export default function TimetablePage() {
                 </span>
               </label>
             </div>
-            <p className="mt-4 text-xs leading-5 text-slate-500">Showing the published university schedule, not just your enrolled courses. Choose your department and cohort to narrow it down. Downloads use these filters.</p>
+            <p className="mt-4 text-xs leading-5 text-slate-500">Showing your published enrolled sections. Use the filters to narrow your timetable; downloads use the same filters.</p>
           </section>
 
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
@@ -240,7 +243,7 @@ export default function TimetablePage() {
                 <CalendarDays aria-hidden="true" className="mx-auto mb-4 h-9 w-9 text-slate-300" />
                 <h3 className="font-semibold text-emerald-950">{hasFilters ? 'No matching classes' : 'Your schedule is on its way'}</h3>
                 <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
-                  {hasFilters ? 'Try a different department, year or cohort, or clear your filters to see all published sessions.' : 'There are no published sessions yet. Check back once the university releases the timetable.'}
+                  {hasFilters ? 'Try a different department, year or cohort, or clear your filters to see your published sessions.' : 'You have no published enrolled sections yet. Contact your administrator if a class is missing.'}
                 </p>
                 {hasFilters && <button type="button" onClick={clearFilters} className="ui-btn ui-btn-primary mt-5">Clear filters</button>}
               </div>

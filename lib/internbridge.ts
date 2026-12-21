@@ -46,23 +46,57 @@ const applicationSchema = z.object({
   title: z.string(), company: z.string(),
 });
 
+const PLACEHOLDER_KEYS = new Set(["campus_dev_key_change_me"]);
+const READ_ATTEMPTS = 3;
+const READ_TIMEOUT_MS = 8000;
+const WRITE_TIMEOUT_MS = 20000;
+const STALE_TTL_MS = 10 * 60 * 1000;
+const STALE_MAX_ENTRIES = 200;
+const staleReads = new Map<string, { at: number; payload: unknown }>();
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+function rememberRead(path: string, payload: unknown) {
+  staleReads.delete(path);
+  staleReads.set(path, { at: Date.now(), payload });
+  if (staleReads.size > STALE_MAX_ENTRIES) staleReads.delete(staleReads.keys().next().value as string);
+}
+
 async function ib<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
   const key = process.env.INTERNBRIDGE_API_KEY;
   const baseUrl = serviceUrl(process.env.INTERNBRIDGE_URL || "http://localhost:4000");
-  if (!key?.trim() || !baseUrl) throw new IbError("InternBridge is not configured securely.", 503);
+  const insecureKey = process.env.NODE_ENV === "production" && (!key || PLACEHOLDER_KEYS.has(key.trim()));
+  if (!key?.trim() || !baseUrl || insecureKey) throw new IbError("InternBridge is not configured securely.", 503);
+  const isRead = (init.method ?? "GET") === "GET";
   const submittingApplication = path === "/applications" && init.method === "POST";
   const uncertainApplication = "Could not confirm your application. Check My applications before trying again.";
-  let res: Response;
-  try {
-    res = await fetch(`${baseUrl}/api/v1${path}`, {
-      ...init,
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(20000),
-      headers: { ...init.headers, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    });
-  } catch (error) {
-    console.error("InternBridge request failed:", error instanceof Error ? error.name : "UnknownError");
+  const stale = () => {
+    const hit = isRead ? staleReads.get(path) : undefined;
+    if (!hit || Date.now() - hit.at > STALE_TTL_MS) return null;
+    const parsed = schema.safeParse(hit.payload);
+    return parsed.success ? parsed.data : null;
+  };
+  let res: Response | undefined;
+  // Only idempotent reads are retried; writes are sent once so an application is never duplicated.
+  for (let attempt = 1; attempt <= (isRead ? READ_ATTEMPTS : 1); attempt++) {
+    try {
+      res = await fetch(`${baseUrl}/api/v1${path}`, {
+        ...init,
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(isRead ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS),
+        headers: { ...init.headers, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      });
+      if (!isRead || res.status < 500) break;
+      if (attempt < READ_ATTEMPTS) res = undefined;
+    } catch (error) {
+      res = undefined;
+      console.error(`InternBridge request failed (attempt ${attempt}):`, error instanceof Error ? error.name : "UnknownError");
+    }
+    if (attempt < READ_ATTEMPTS && isRead) await sleep(300 * 2 ** (attempt - 1));
+  }
+  if (!res) {
+    const cached = stale();
+    if (cached) return cached;
     throw new IbError(
       submittingApplication ? uncertainApplication : "The opportunities service is unreachable. Please try again shortly.",
       503,
@@ -70,6 +104,10 @@ async function ib<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {})
   }
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
+    if (isRead && res.status >= 500) {
+      const cached = stale();
+      if (cached) return cached;
+    }
     // Upstream 401/5xx details are internal; only pass through client-actionable errors.
     const message = submittingApplication && res.status >= 500
       ? uncertainApplication
@@ -83,6 +121,7 @@ async function ib<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {})
     console.error("InternBridge returned an invalid response.");
     throw new IbError(submittingApplication ? uncertainApplication : "The opportunities service returned an invalid response.", 502);
   }
+  if (isRead) rememberRead(path, payload);
   return parsed.data;
 }
 

@@ -69,6 +69,19 @@ export default function BookingDetailPage() {
     })();
   }, [status, params.id, reloadKey]);
 
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') setReloadKey((key) => key + 1);
+    };
+    const timer = window.setInterval(refresh, 15_000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [status]);
+
   const cancelBooking = async () => {
     if (!window.confirm('Cancel this booking?')) return;
     setBusy(true);
@@ -177,10 +190,12 @@ export default function BookingDetailPage() {
               <Link href={`/navigation?destination=${encodeURIComponent(roomName)}`} className="primary-button w-full justify-center">
                 <Navigation size={15} /> Directions to room
               </Link>
-              {bookingStatus !== 'cancelled' ? (
+              {bookingStatus !== 'cancelled' && booking.startsAt && new Date(booking.startsAt).getTime() > Date.now() ? (
                 <button type="button" onClick={cancelBooking} disabled={busy} className="danger-button w-full justify-center">
                   <XCircle size={15} /> {busy ? 'Cancelling...' : 'Cancel booking'}
                 </button>
+              ) : bookingStatus !== 'cancelled' ? (
+                <p className="text-sm text-slate-500">Started bookings can no longer be changed.</p>
               ) : null}
               <Link href="/bookings" className="secondary-button w-full justify-center">All bookings</Link>
             </div>

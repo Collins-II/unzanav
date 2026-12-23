@@ -1,5 +1,7 @@
 import { notificationTemplates } from "@/lib/notifications";
 import type { NotificationPayload } from "@/lib/notifications";
+import { connectToDatabase } from "@/lib/database";
+import Notification from "@/lib/database/models/Notification";
 
 /**
  * Creates a notification for a user
@@ -8,31 +10,14 @@ import type { NotificationPayload } from "@/lib/notifications";
 export async function createNotification(
   userId: string,
   payload: Omit<NotificationPayload, "userId">
-): Promise<Response> {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/notifications`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...payload,
-          userId,
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(`Failed to create notification: ${response.statusText}`);
-    }
-
-    return response;
-  } catch (error) {
-    console.error("Error creating notification:", error);
-    throw error;
-  }
+) {
+  await connectToDatabase();
+  const { userId: _, ...notificationPayload } = payload as NotificationPayload;
+  return Notification.create({
+    ...notificationPayload,
+    user: userId,
+    expiresAt: payload.expiresAt ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  });
 }
 
 /**
@@ -46,11 +31,10 @@ export async function notifyBookingConfirmed(
   bookingId?: string
 ) {
   const payload = notificationTemplates.bookingConfirmed(roomName, date, time);
-  payload.userId = userId;
   if (bookingId) {
     payload.relatedId = { ...payload.relatedId, bookingId };
+    payload.actionUrl = `/booking/${bookingId}`;
   }
-  payload.actionUrl = `/booking/${bookingId}`;
   return createNotification(userId, payload);
 }
 
@@ -64,10 +48,10 @@ export async function notifyBookingCancelled(
   bookingId?: string
 ) {
   const payload = notificationTemplates.bookingCancelled(roomName, reason);
-  payload.userId = userId;
   if (bookingId) {
     payload.relatedId = { ...payload.relatedId, bookingId };
   }
+  if (bookingId) payload.actionUrl = `/booking/${bookingId}`;
   return createNotification(userId, payload);
 }
 
@@ -81,7 +65,6 @@ export async function notifyBookingReminder(
   bookingId?: string
 ) {
   const payload = notificationTemplates.bookingReminder(roomName, minutesUntil);
-  payload.userId = userId;
   if (bookingId) {
     payload.relatedId = { ...payload.relatedId, bookingId };
   }
@@ -99,7 +82,6 @@ export async function notifyRoomAvailable(
   roomId?: string
 ) {
   const payload = notificationTemplates.roomAvailable(roomName, price);
-  payload.userId = userId;
   if (roomId) {
     payload.relatedId = { ...payload.relatedId, roomId };
   }

@@ -246,13 +246,16 @@ export function BookingForm({ booking, defaultRoomName = "", defaultRoomId = "",
 
         <section className="space-y-4 border-t border-slate-100 pt-6">
           <h3 className="text-sm font-semibold text-slate-900">03 / Set the date &amp; time</h3>
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" />{purpose === "Event" ? "The event must start 7-14 days from the time you submit." : "Your tutorial must start at least 48 hours after you submit."} Times are in your local timezone.</p>
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" />{purpose === "Event" ? "The event must start 7-14 days from the time you submit." : "Your tutorial must start at least 48 hours after you submit."} Select your local time; the exact instant is validated as Africa/Lusaka campus time.</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
             <label className="col-span-2 block sm:col-span-1"><span className={labelClass}>Date</span><input required type="date" min={localDateKey(window.earliest)} max={window.latest ? localDateKey(window.latest) : undefined} value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass} /></label>
             <label className="block"><span className={labelClass}>Start time</span><input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldClass} /></label>
             <label className="block"><span className={labelClass}>End time</span><input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={fieldClass} /></label>
           </div>
           {scheduleError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{scheduleError}</p>}
+          {!scheduleError && date && startTime && endTime && <p className="text-xs text-slate-500">
+            Campus time: {new Date(`${date}T${startTime}:00`).toLocaleString("en-ZM", { timeZone: "Africa/Lusaka", dateStyle: "medium", timeStyle: "short" })} – {new Date(`${date}T${endTime}:00`).toLocaleString("en-ZM", { timeZone: "Africa/Lusaka", timeStyle: "short" })}
+          </p>}
           {!scheduleError && room && !booking && <RoomAvailabilityStatus roomName={roomName} date={date} startTime={startTime} endTime={endTime} />}
           {booking && <p className="text-xs text-slate-500">Availability is checked again when you save, excluding this booking.</p>}
         </section>

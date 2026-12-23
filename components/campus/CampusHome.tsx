@@ -321,9 +321,9 @@ export default function Home() {
       />
 
       {/* Top bar */}
-      <header className={`pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3 sm:p-4 md:p-6 max-[359px]:p-2.5 ${snap === 'full' ? 'max-xl:hidden' : ''}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3 sm:p-4 md:p-6 max-[359px]:p-2.5 ${snap === 'full' ? 'max-xl:hidden' : ''}`}>
         <CampusNavbar />
-      </header>
+      </div>
 
       {/* Bottom sheet (mobile) / side panel (desktop) */}
       <section

@@ -31,3 +31,4 @@ export {
 // Existing UI Components
 export { PageHeader, statusTone, statusBadgeClass, StatusBadge } from './PageHeader';
 export { CampusNavbar } from './CampusNavbar';
+export { UserMenu } from './UserMenu';

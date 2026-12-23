@@ -35,8 +35,8 @@ function BookingsContent() {
   const [filter, setFilter] = useState<"upcoming" | "all">("upcoming");
   const [now, setNow] = useState(() => Date.now());
 
-  const loadBookings = useCallback(async () => {
-    setLoading(true);
+  const loadBookings = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/bookings", { cache: "no-store" });
@@ -52,17 +52,26 @@ function BookingsContent() {
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to load your bookings.");
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     if (status !== "authenticated") return;
     void loadBookings();
+    const refresh = () => {
+      if (document.visibilityState === "visible") void loadBookings(false);
+    };
+    const timer = window.setInterval(refresh, 15_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
   }, [status, loadBookings]);
 
   const upcoming = bookings.filter((booking) => booking.status !== "cancelled" && new Date(booking.startsAt).getTime() >= now);
-  const pending = bookings.filter((booking) => booking.status === "pending").length;
+  const pending = upcoming.filter((booking) => booking.status === "pending").length;
   const confirmed = upcoming.filter((booking) => booking.status === "confirmed").length;
   const visible = filter === "upcoming" ? upcoming : bookings;
   const stats = [

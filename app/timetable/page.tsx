@@ -161,7 +161,7 @@ export default function TimetablePage() {
 
       {data && (
         <div className="space-y-6">
-          <section aria-labelledby="courses-title" className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5">
+          {/*<section aria-labelledby="courses-title" className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">Academic selection</p>
@@ -185,7 +185,7 @@ export default function TimetablePage() {
                 </article>)}
               </div>
             </> : <p className="mt-3 text-sm leading-6 text-slate-600">Your academic course selection has not been assigned yet. Contact your administrator.</p>}
-          </section>
+          </section>*/}
           <section aria-labelledby="filters-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 id="filters-title" className="flex items-center gap-2 text-sm font-semibold text-emerald-950">

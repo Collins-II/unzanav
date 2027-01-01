@@ -4,6 +4,7 @@ export interface IConversation extends Document<mongoose.Types.ObjectId> {
   type: "direct" | "group";
   name?: string;
   members: mongoose.Types.ObjectId[];
+  invites: { user: mongoose.Types.ObjectId; invitedBy: mongoose.Types.ObjectId; invitedAt: Date }[];
   createdBy: mongoose.Types.ObjectId;
   directKey?: string;
   lastMessage?: { text: string; sender: mongoose.Types.ObjectId; createdAt: Date };
@@ -17,6 +18,15 @@ const conversationSchema = new Schema<IConversation>(
     type: { type: String, enum: ["direct", "group"], required: true },
     name: { type: String, trim: true, maxlength: 60 },
     members: [{ type: Schema.Types.ObjectId, ref: "User", required: true }],
+    invites: {
+      type: [{
+        user: { type: Schema.Types.ObjectId, ref: "User", required: true },
+        invitedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+        invitedAt: { type: Date, default: Date.now },
+        _id: false,
+      }],
+      default: [],
+    },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     // Sorted "idA:idB" so a pair of students only ever has one direct chat
     directKey: { type: String, unique: true, sparse: true },
@@ -31,6 +41,7 @@ const conversationSchema = new Schema<IConversation>(
 );
 
 conversationSchema.index({ members: 1, updatedAt: -1 });
+conversationSchema.index({ "invites.user": 1, updatedAt: -1 });
 
 const Conversation = (mongoose.models.Conversation as mongoose.Model<IConversation> | undefined) || mongoose.model<IConversation>("Conversation", conversationSchema);
 export default Conversation;

@@ -5,7 +5,7 @@ import { withDatabaseErrorHandling } from "@/lib/database/errors";
 import Conversation from "@/lib/database/models/Conversation";
 import Message from "@/lib/database/models/Message";
 import User from "@/lib/database/models/User";
-import { getChatUserId, isObjectId, type ChatConversation } from "@/lib/chat";
+import { getChatUserId, isObjectId, type ChatConversation, type ChatInvitation } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +16,18 @@ export const GET = withDatabaseErrorHandling(async function GET() {
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectToDatabase();
-  const conversations = await Conversation.find({ members: userId })
-    .sort({ updatedAt: -1 })
-    .limit(100)
-    .populate("members", "name program")
-    .lean();
+  const [conversations, invitedCycles] = await Promise.all([
+    Conversation.find({ members: userId })
+      .sort({ updatedAt: -1 })
+      .limit(100)
+      .populate("members", "name program")
+      .lean(),
+    Conversation.find({ type: "group", "invites.user": userId })
+      .sort({ updatedAt: -1 })
+      .limit(20)
+      .populate("createdBy", "name")
+      .lean(),
+  ]);
 
   const result: ChatConversation[] = await Promise.all(
     conversations.map(async (c) => {
@@ -56,7 +63,19 @@ export const GET = withDatabaseErrorHandling(async function GET() {
     })
   );
 
-  return NextResponse.json({ conversations: result });
+  const invitations: ChatInvitation[] = invitedCycles.map((circle) => {
+    const invite = circle.invites?.find((item: { user: { toString(): string } }) => item.user.toString() === userId);
+    const creator = circle.createdBy as unknown as { name?: string };
+    return {
+      id: circle._id.toString(),
+      title: circle.name || "Study cycle",
+      invitedBy: creator?.name || "A circle member",
+      invitedAt: new Date(invite?.invitedAt || circle.updatedAt).toISOString(),
+      memberCount: circle.members.length,
+    };
+  });
+
+  return NextResponse.json({ conversations: result, invitations });
 }, "chat.conversations.get", "Unable to load your conversations right now.");
 
 export const POST = withDatabaseErrorHandling(async function POST(request: Request) {
@@ -103,7 +122,8 @@ export const POST = withDatabaseErrorHandling(async function POST(request: Reque
   const conversation = await Conversation.create({
     type: "group",
     name,
-    members: [userId, ...ids],
+    members: [userId],
+    invites: ids.map((id) => ({ user: id, invitedBy: userId })),
     createdBy: userId,
   });
   return NextResponse.json({ id: conversation._id.toString() }, { status: 201 });

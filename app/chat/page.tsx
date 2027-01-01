@@ -4,9 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ArrowLeft, BookOpen, LayoutGrid, Loader2, MessageSquare, MessageSquarePlus, Search, Send, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, LayoutGrid, Loader2, MessageSquare, MessageSquarePlus, Search, Send, UserPlus, X } from "lucide-react";
 
-import type { ChatConversation, ChatMessage } from "@/lib/chat";
+import type { ChatConversation, ChatInvitation, ChatMessage } from "@/lib/chat";
 import { useChatUnread } from "@/lib/ChatUnreadContext";
 import { StudyCircle } from "@/components/chat/StudyCircle";
 
@@ -104,7 +104,7 @@ function NewChatModal({ userId, onClose, onCreated }: { userId?: string; onClose
           </button>
         </div>
         <div className="space-y-3 p-4">
-          <p className="text-sm leading-relaxed text-slate-500">Choose one student for a direct message, or two or more to start a Study Circle with meetups, polls and shared resources.</p>
+          <p className="text-sm leading-relaxed text-slate-500">Choose one student for a direct message, or invite at least two students to a private study cycle. Invitations must be accepted before anyone can enter.</p>
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-gray-500" />
             <input
@@ -187,17 +187,18 @@ function NewChatModal({ userId, onClose, onCreated }: { userId?: string; onClose
   );
 }
 
-function Thread({ conversation, userId, onBack, onActivity }: {
+function Thread({ conversation, userId, onBack, onActivity, openRoom }: {
   conversation: ChatConversation;
   userId: string;
   onBack: () => void;
   onActivity: () => void;
+  openRoom: boolean;
 }) {
   const [messages, setMessages] = useState<PendingMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
-  const [tab, setTab] = useState<"messages" | "circle">("messages");
+  const [tab, setTab] = useState<"messages" | "circle">(openRoom ? "circle" : "messages");
   const messageListRef = useRef<HTMLDivElement>(null);
   const followMessages = useRef(true);
   const nameById = useMemo(() => new Map(conversation.members.map((m) => [m.id, m.name])), [conversation.members]);
@@ -312,7 +313,7 @@ function Thread({ conversation, userId, onBack, onActivity }: {
         </nav>
       )}
       {isGroup && tab === "circle" ? (
-        <StudyCircle conversationId={convId} userId={userId} ownerId={conversation.createdBy} memberNames={nameById} />
+        <StudyCircle conversationId={convId} userId={userId} ownerId={conversation.createdBy} memberNames={nameById} openRoom={openRoom} />
       ) : (
       <>
       <div ref={messageListRef} onScroll={(event) => {
@@ -393,10 +394,13 @@ function ChatApp() {
   const router = useRouter();
   const params = useSearchParams();
   const activeId = params.get("c");
+  const inviteId = params.get("invite");
+  const openRoom = params.get("room") === "1";
   const userId = session?.user?.id as string | undefined;
   const { refresh: refreshGlobalUnread } = useChatUnread();
 
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [invitations, setInvitations] = useState<ChatInvitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
@@ -409,6 +413,7 @@ function ChatApp() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not load chats");
       setConversations(data.conversations);
+      setInvitations(data.invitations ?? []);
       void refreshGlobalUnread();
       setError("");
     } catch (e) {
@@ -439,6 +444,16 @@ function ChatApp() {
 
   // Opening a thread zeroes its unread badge locally; the server marks it read on fetch.
   const withRead = (c: ChatConversation) => (c.id === activeId ? { ...c, unread: 0 } : c);
+  const respondToInvite = async (invitationId: string, accept: boolean) => {
+    const res = await fetch(`/api/chat/invitations/${invitationId}`, { method: accept ? "POST" : "DELETE" });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "Unable to update this invitation.");
+      return;
+    }
+    await load();
+    if (accept) open(invitationId);
+  };
 
   return (
     <div className="app-panel chat-frame flex flex-col overflow-hidden">
@@ -480,6 +495,24 @@ function ChatApp() {
           ))}
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto">
+          {invitations.length > 0 && (
+            <section className="space-y-2 border-b border-slate-200 bg-emerald-50/70 p-3" aria-labelledby="study-invitations-title">
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="study-invitations-title" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-900"><UserPlus className="h-4 w-4" /> Study invitations</h2>
+                <span className="rounded-full bg-emerald-800 px-2 py-0.5 text-[11px] font-bold text-white">{invitations.length}</span>
+              </div>
+              {invitations.map((invitation) => (
+                <article key={invitation.id} className={`rounded-xl border bg-white p-3 shadow-sm ${inviteId === invitation.id ? "border-emerald-500 ring-2 ring-emerald-200" : "border-emerald-100"}`}>
+                  <p className="font-semibold text-slate-900">{invitation.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{invitation.invitedBy} invited you to join {invitation.memberCount + 1} students.</p>
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" onClick={() => void respondToInvite(invitation.id, true)} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800"><Check className="h-4 w-4" /> Accept</button>
+                    <button type="button" onClick={() => void respondToInvite(invitation.id, false)} className="min-h-11 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">Not now</button>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
           {loading && (
             <div className="flex justify-center py-12 text-[#008236]">
               <Loader2 className="h-6 w-6 animate-spin" />
@@ -530,7 +563,7 @@ function ChatApp() {
 
       <section className={`${active ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col xl:flex`}>
         {active && userId ? (
-          <Thread key={active.id} conversation={active} userId={userId} onBack={() => open(null)} onActivity={load} />
+          <Thread key={active.id} conversation={active} userId={userId} onBack={() => open(null)} onActivity={load} openRoom={openRoom} />
         ) : (
           <div className="hidden h-full items-center justify-center bg-slate-50 p-8 text-center xl:flex">
             <div className="max-w-md">

@@ -93,7 +93,8 @@ export async function POST(req: NextRequest) {
       const conversation = await Conversation.create({
         type: "group",
         name,
-        members: [...members, userId],
+        members: [userId],
+        invites: members.map((member: string) => ({ user: member, invitedBy: userId })),
         createdBy: userId,
       });
 

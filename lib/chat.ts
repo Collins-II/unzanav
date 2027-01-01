@@ -18,6 +18,14 @@ export type ChatConversation = {
   updatedAt: string;
 };
 
+export type ChatInvitation = {
+  id: string;
+  title: string;
+  invitedBy: string;
+  invitedAt: string;
+  memberCount: number;
+};
+
 export type ChatMessage = {
   id: string;
   senderId: string;

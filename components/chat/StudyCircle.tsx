@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, BookOpen, CalendarDays, Check, CheckCheck, Download, ExternalLink, FileText, ListChecks, Loader2, MapPin, Plus, Trash2, Upload, Users, Video, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, Check, CheckCheck, Copy, Download, ExternalLink, FileText, Link2, ListChecks, Loader2, MapPin, Plus, ShieldCheck, Trash2, Upload, Users, Video, X } from "lucide-react";
 import { CIRCLE_DOCUMENT_ACCEPT, validateCircleDocument, validateCircleDraft, type CircleActivity, type CircleKind } from "@/lib/study-circles";
 import { MIN_CIRCLE_BOOKING_MEMBERS } from "@/lib/booking-policy";
 import { MAX_LIVE_PARTICIPANTS, type LiveParticipantInfo } from "@/lib/live-room";
@@ -10,7 +10,7 @@ import { PdfReader } from "@/components/chat/PdfReader";
 import { LiveRoom } from "@/components/chat/LiveRoom";
 
 type ActivityPage = { activities: CircleActivity[]; nextCursor: string | null };
-type Props = { conversationId: string; userId: string; ownerId?: string; memberNames: Map<string, string> };
+type Props = { conversationId: string; userId: string; ownerId?: string; memberNames: Map<string, string>; openRoom?: boolean };
 const labels: Record<CircleKind, string> = { session: "Study session", poll: "Planning poll", resource: "Pinned resource" };
 const icons = { session: CalendarDays, poll: ListChecks, resource: BookOpen };
 const fieldClass = "min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
@@ -44,7 +44,7 @@ async function loadActivities(endpoint: string, pages: number, filter: "all" | C
   return { activities, hasMore: Boolean(cursor) };
 }
 
-export function StudyCircle({ conversationId, userId, ownerId, memberNames }: Props) {
+export function StudyCircle({ conversationId, userId, ownerId, memberNames, openRoom = false }: Props) {
   const [activities, setActivities] = useState<CircleActivity[]>([]);
   const [pages, setPages] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -56,7 +56,7 @@ export function StudyCircle({ conversationId, userId, ownerId, memberNames }: Pr
   const [creating, setCreating] = useState<CircleKind | null>(null);
   const [reading, setReading] = useState<CircleActivity | null>(null);
   const [filter, setFilter] = useState<"all" | CircleKind>("all");
-  const [inLiveRoom, setInLiveRoom] = useState(false);
+  const [inLiveRoom, setInLiveRoom] = useState(openRoom);
   const requestVersion = useRef(0);
   const endpoint = `/api/chat/conversations/${conversationId}/circle`;
 
@@ -155,7 +155,7 @@ export function StudyCircle({ conversationId, userId, ownerId, memberNames }: Pr
           </div>
         </section>
 
-        <LiveRoomCard endpoint={`/api/chat/conversations/${conversationId}/live`} memberNames={memberNames} open={inLiveRoom} onJoin={() => setInLiveRoom(true)} />
+        <LiveRoomCard conversationId={conversationId} endpoint={`/api/chat/conversations/${conversationId}/live`} memberNames={memberNames} open={inLiveRoom} onJoin={() => setInLiveRoom(true)} />
 
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <div className="flex min-w-0 items-start gap-3">
@@ -259,13 +259,14 @@ export function StudyCircle({ conversationId, userId, ownerId, memberNames }: Pr
         {hasMore && <button type="button" disabled={loading || busy} onClick={() => { setLoading(true); setPages((count) => count + 1); }} className={`${actionClass} w-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100`}>Load older activities</button>}
       </div>
       {reading?.document && <PdfReader key={reading.id} url={`${endpoint}/${reading.id}/document`} name={reading.document.name} onClose={() => setReading(null)} />}
-      {inLiveRoom && <LiveRoom conversationId={conversationId} userId={userId} memberNames={memberNames} onClose={() => setInLiveRoom(false)} />}
+      {inLiveRoom && <LiveRoom conversationId={conversationId} roomTitle="Focus room" userId={userId} memberNames={memberNames} onClose={() => setInLiveRoom(false)} />}
     </div>
   );
 }
 
-function LiveRoomCard({ endpoint, memberNames, open, onJoin }: { endpoint: string; memberNames: Map<string, string>; open: boolean; onJoin: () => void }) {
+function LiveRoomCard({ conversationId, endpoint, memberNames, open, onJoin }: { conversationId: string; endpoint: string; memberNames: Map<string, string>; open: boolean; onJoin: () => void }) {
   const [participants, setParticipants] = useState<LiveParticipantInfo[]>([]);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (open) return; // The room itself keeps the roster while joined.
@@ -285,22 +286,51 @@ function LiveRoomCard({ endpoint, memberNames, open, onJoin }: { endpoint: strin
 
   const names = participants.map((participant) => memberNames.get(participant.userId) || "A circle member");
   const full = participants.length >= MAX_LIVE_PARTICIPANTS;
+  const copyLink = async () => {
+    const url = `${window.location.origin}/chat?c=${conversationId}&room=1`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("Copy this private room link:", url);
+    }
+  };
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Video className="h-5 w-5" /></span>
-        <div className="min-w-0">
-          <h4 className="text-sm font-semibold text-slate-900">Live study room</h4>
-          <p className="mt-1 break-words text-xs leading-relaxed text-slate-500">
-            {participants.length
-              ? `${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} ${participants.length === 1 ? "is" : "are"} in the room now.`
-              : `Meet over video with mic, camera and screen sharing, plus the resource shelf. Up to ${MAX_LIVE_PARTICIPANTS} participants.`}
-          </p>
+    <section className="overflow-hidden rounded-3xl border border-emerald-900/10 bg-[#f4efe5] shadow-sm">
+      <div className="grid gap-0 md:grid-cols-[1fr_auto]">
+        <div className="relative overflow-hidden p-5 sm:p-6">
+          <div aria-hidden className="absolute -right-10 -top-16 h-44 w-44 rounded-full bg-emerald-200/50 blur-2xl" />
+          <div className="relative flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-900 text-emerald-50 shadow-lg shadow-emerald-950/15"><Video className="h-6 w-6" /></span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="text-lg font-bold tracking-tight text-emerald-950">The focus room</h4>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-800"><ShieldCheck className="h-3 w-3" /> Invite only</span>
+              </div>
+              <p className="mt-1 break-words text-sm leading-relaxed text-slate-600">
+                {participants.length
+                  ? `${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} ${participants.length === 1 ? "is" : "are"} at the study table.`
+                  : "A calm shared table for video, screens, notes and a focus cycle you can set."}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-emerald-700" /> {participants.length}/{MAX_LIVE_PARTICIPANTS} seats</span>
+                <span className="inline-flex items-center gap-1.5"><BookOpen className="h-4 w-4 text-emerald-700" /> Resource shelf</span>
+                <span className="inline-flex items-center gap-1.5"><Link2 className="h-4 w-4 text-emerald-700" /> Private link</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="flex min-w-52 flex-col justify-center gap-2 border-t border-emerald-900/10 bg-white/45 p-4 md:border-l md:border-t-0">
+          <button type="button" disabled={full} onClick={onJoin} className={`${actionClass} w-full ${full ? "bg-slate-100 text-slate-400" : "bg-emerald-800 text-white shadow-lg shadow-emerald-950/10 hover:bg-emerald-900"}`}>
+            <Video className="h-4 w-4" /> {full ? "All seats occupied" : participants.length ? "Take a seat" : "Open the room"}
+          </button>
+          <button type="button" onClick={() => void copyLink()} className={`${actionClass} w-full border border-emerald-900/10 bg-white/80 text-emerald-900 hover:bg-white`}>
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? "Link copied" : "Copy room link"}
+          </button>
+          <p className="text-center text-[10px] text-slate-500">Only accepted cycle members can enter.</p>
         </div>
       </div>
-      <button type="button" disabled={full} onClick={onJoin} className={`${actionClass} ${full ? "bg-slate-100 text-slate-400" : "bg-emerald-700 text-white hover:bg-emerald-800"}`}>
-        <Video className="h-4 w-4" /> {full ? "Room is full" : participants.length ? `Join ${participants.length} in the room` : "Start a live room"}
-      </button>
     </section>
   );
 }

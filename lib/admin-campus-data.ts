@@ -16,11 +16,20 @@ const timetableSchema = new Schema({
   startTime: String,
 }, { collection: "timetableallocations", strict: false });
 const announcementSchema = new Schema({ status: String, title: String, message: String, priority: String, createdAt: Date }, { collection: "announcements", strict: false });
+const eventRoomSchema = new Schema({ code: String, name: String, building: String, capacity: Number, spaceType: String }, { collection: "rooms", strict: false });
+const campusEventSchema = new Schema({
+  title: String, description: String, category: String, audience: String,
+  academicYear: String, semester: String, room: Schema.Types.ObjectId,
+  startTime: Date, endTime: Date, expectedAttendees: Number, organizer: String, contact: String,
+  status: String, publishedAt: Date, createdAt: Date,
+}, { collection: "campusevents", strict: false });
 
 const Department = mongoose.models.StudentCampusDepartment || mongoose.model("StudentCampusDepartment", departmentSchema);
 const Course = mongoose.models.StudentCampusCourse || mongoose.model("StudentCampusCourse", courseSchema);
 const Timetable = mongoose.models.StudentCampusTimetable || mongoose.model("StudentCampusTimetable", timetableSchema);
 const Announcement = mongoose.models.StudentCampusAnnouncement || mongoose.model("StudentCampusAnnouncement", announcementSchema);
+const EventRoom = mongoose.models.StudentCampusEventRoom || mongoose.model("StudentCampusEventRoom", eventRoomSchema);
+const CampusEvent = mongoose.models.StudentCampusEvent || mongoose.model("StudentCampusEvent", campusEventSchema);
 
 export async function activeCampusStudent(studentId: string) {
   await connectToDatabase();
@@ -60,4 +69,14 @@ export async function campusData(studentId?: mongoose.Types.ObjectId) {
       electiveCourses: (selection?.electiveCourses ?? []).map((course) => selectedById.get(String(course))).filter(Boolean),
     },
   };
+}
+
+export async function upcomingCampusEvents(limit = 100) {
+  await connectToDatabase();
+  return CampusEvent.find({ status: "published", endTime: { $gt: new Date() } })
+    .populate({ path: "room", model: EventRoom, select: "code name building capacity spaceType" })
+    .select("title description category audience academicYear semester room startTime endTime expectedAttendees organizer contact publishedAt")
+    .sort({ startTime: 1 })
+    .limit(limit)
+    .lean();
 }

@@ -64,6 +64,10 @@ type RoomOption = {
   isAvailable?: boolean;
   description?: string;
 };
+type DashboardEvent = {
+  _id: string; title: string; category: string; startTime: string; endTime: string;
+  room: { code: string; name: string };
+};
 
 const getLocalDateKey = (date: Date) => {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
@@ -99,6 +103,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [bookingAccess, setBookingAccess] = useState<BookingAccess | null>(null);
+  const [upcomingEvents, setUpcomingEvents] = useState<DashboardEvent[]>([]);
 
   const userName = profile?.name || session?.user?.name || 'Student';
 
@@ -110,11 +115,12 @@ export default function DashboardPage() {
       const today = getLocalDateKey(new Date());
       const roomAvailabilityUrl = `/api/rooms?date=${today}&start=09:00&end=17:00`;
 
-      const [overviewResponse, roomsResponse, paymentResponse, settingsResponse] = await Promise.all([
+      const [overviewResponse, roomsResponse, paymentResponse, settingsResponse, eventsResponse] = await Promise.all([
         fetch('/api/dashboard/overview'),
         fetch(roomAvailabilityUrl),
         fetch('/api/dashboard/payments'),
         fetch('/api/dashboard/settings'),
+        fetch('/api/events'),
       ]);
 
       if (!overviewResponse.ok) {
@@ -136,11 +142,16 @@ export default function DashboardPage() {
         const settingsError = await settingsResponse.json().catch(() => ({ error: 'Unable to load settings.' }));
         throw new Error(settingsError.error || 'Unable to load settings.');
       }
+      if (!eventsResponse.ok) {
+        const eventsError = await eventsResponse.json().catch(() => ({ error: 'Unable to load campus events.' }));
+        throw new Error(eventsError.error || 'Unable to load campus events.');
+      }
 
       const overviewData = await overviewResponse.json();
       const roomsData = await roomsResponse.json();
       const paymentData = await paymentResponse.json();
       const settingsData = await settingsResponse.json();
+      const eventsData = await eventsResponse.json();
 
       const activeRooms = Array.isArray(roomsData.rooms)
         ? roomsData.rooms.filter((room: RoomOption) => room.isAvailable !== false)
@@ -162,6 +173,7 @@ export default function DashboardPage() {
       setRooms(activeRooms);
       setPayment(paymentData.payment || null);
       setSettings(settingsData.settings || null);
+      setUpcomingEvents(Array.isArray(eventsData.events) ? eventsData.events.slice(0, 3) : []);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Unable to load dashboard data.');
     } finally {
@@ -323,6 +335,20 @@ export default function DashboardPage() {
       )}
 
       <div className="content-grid">
+        <section className="app-panel dashboard-events-panel" aria-labelledby="upcoming-events-heading">
+          <div className="panel-heading">
+            <div><h2 id="upcoming-events-heading">Upcoming campus events</h2><p>Published by UNZA Central</p></div>
+            <Link href="/events" className="text-link">All events <ArrowUpRight size={13} /></Link>
+          </div>
+          {upcomingEvents.length ? <ul className="panel-list">{upcomingEvents.map((event) => <li key={event._id}>
+            <div className="row-main">
+              <span className="time-chip"><strong>{new Date(event.startTime).toLocaleDateString('en-ZM', { timeZone: 'Africa/Lusaka', day: '2-digit' })}</strong><small>{new Date(event.startTime).toLocaleDateString('en-ZM', { timeZone: 'Africa/Lusaka', month: 'short' })}</small></span>
+              <span><strong>{event.title}</strong><small>{new Date(event.startTime).toLocaleTimeString('en-ZM', { timeZone: 'Africa/Lusaka', hour: '2-digit', minute: '2-digit' })} · {event.room.code} · {event.room.name}</small></span>
+            </div>
+            <Link href="/events" className="small-button">Details</Link>
+          </li>)}</ul> : <div className="empty-state"><CalendarDays size={26} /><h3>No upcoming events</h3><p>Published university events will appear here.</p></div>}
+          <Link href="/events" className="panel-footer">View event calendar <ArrowUpRight size={13} /></Link>
+        </section>
         <section className="app-panel" aria-labelledby="recent-heading">
           <div className="panel-heading">
             <div>

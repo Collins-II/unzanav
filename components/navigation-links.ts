@@ -3,6 +3,7 @@ export const publicNavigationLinks = [
   { label: "Navigate", href: "/navigation" },
   { label: "Room bookings", href: "/bookings" },
   { label: "Timetable", href: "/timetable" },
+  { label: "Events", href: "/events" },
   { label: "Study circles", href: "/chat" },
 ];
 
@@ -14,6 +15,7 @@ export const navigationGroups = [
       { label: "Navigate", href: "/navigation" },
       { label: "Room bookings", href: "/bookings" },
       { label: "Timetable", href: "/timetable" },
+      { label: "Upcoming events", href: "/events" },
     ],
   },
   {

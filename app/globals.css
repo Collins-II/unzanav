@@ -407,6 +407,133 @@
 .campus-eyebrow { display: flex; align-items: center; gap: 9px; font-size: 10px; font-weight: 650; letter-spacing: 0.13em; }
 .campus-hero { position: relative; overflow: hidden; color: white; background: radial-gradient(ellipse at 85% 20%, #245b3a 0%, transparent 55%), var(--brand-ink); }
 .campus-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.2; background-image: linear-gradient(#a7dcb520 1px, transparent 1px), linear-gradient(90deg, #a7dcb520 1px, transparent 1px); background-size: 64px 64px; mask-image: linear-gradient(90deg, transparent, black); }
+.student-event-filters { display: grid; grid-template-columns: minmax(0, 1fr) 210px auto; gap: 12px; align-items: center; margin-bottom: 20px; }
+.student-event-filters label { display: flex; align-items: center; gap: 8px; border: 1px solid #dce5de; border-radius: 12px; padding: 0 13px; background: #fff; color: #78877d; }
+.student-event-filters input { width: 100%; min-width: 0; border: 0; outline: 0; padding: 12px 0; background: transparent; font-size: 13px; }
+.student-event-filters select { min-height: 44px; border: 1px solid #dce5de; border-radius: 12px; padding: 0 12px; background: #fff; color: #365143; font-size: 13px; }
+.student-event-filters > span { color: #748177; font-size: 12px; white-space: nowrap; }
+.student-year-calendar { overflow: hidden; margin-bottom: 22px; border: 1px solid #dce6de; border-radius: 20px; background: #fff; box-shadow: 0 16px 42px #153d2410; }
+.student-year-calendar > header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 22px 24px; border-bottom: 1px solid #e4ece6; background: linear-gradient(120deg, #f3faf4, #fff); }
+.student-calendar-eyebrow { color: #258052; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+.student-year-calendar h2 { margin: 3px 0; color: #173e2d; font-size: 23px; }
+.student-year-calendar header p { margin: 0; color: #6b7d72; font-size: 11px; }
+.student-calendar-controls { display: flex; align-items: center; gap: 6px; }
+.student-calendar-controls button { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #d3dfd6; border-radius: 10px; background: #fff; color: #26563c; }
+.student-calendar-controls select { min-height: 38px; border: 1px solid #d3dfd6; border-radius: 10px; padding: 0 34px 0 12px; background: #fff; color: #214b36; font-size: 13px; font-weight: 700; }
+.student-calendar-legend { display: flex; align-items: center; gap: 18px; padding: 11px 24px; border-bottom: 1px solid #edf1ee; color: #718177; font-size: 10px; }
+.student-calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.student-calendar-legend i { width: 7px; height: 7px; border-radius: 50%; background: #258052; }
+.student-calendar-legend .today-dot { border: 2px solid #d4a52f; background: transparent; }
+.student-calendar-legend button { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; border: 0; background: transparent; color: #237149; font-size: 10px; font-weight: 700; }
+.student-month-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: #e4ece6; }
+.student-calendar-month { min-width: 0; padding: 16px; background: #fff; }
+.student-calendar-month h3 { margin: 0 0 11px; color: #234a36; font-size: 12px; }
+.student-calendar-weekdays, .student-calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.student-calendar-weekdays { margin-bottom: 5px; }
+.student-calendar-weekdays span { color: #98a49c; font-size: 7px; font-weight: 700; text-align: center; }
+.student-calendar-days > span, .student-calendar-days button { aspect-ratio: 1; min-width: 0; }
+.student-calendar-days button { position: relative; display: grid; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #53675b; font-size: 9px; }
+.student-calendar-days button:hover { border-color: #b9d5c1; background: #f1f8f3; }
+.student-calendar-days button.today { border-color: #d4a52f; color: #7a5b10; font-weight: 800; }
+.student-calendar-days button.has-event { background: #eaf6ed; color: #1f6c44; font-weight: 800; }
+.student-calendar-days button.selected { border-color: #176f47; background: #176f47; color: #fff; box-shadow: 0 2px 7px #176f4730; }
+.student-calendar-days button i { position: absolute; right: 2px; bottom: 1px; display: grid; place-items: center; min-width: 6px; height: 6px; border-radius: 999px; background: #258052; color: #fff; font-size: 5px; font-style: normal; line-height: 1; }
+.student-calendar-days button.has-event i { width: 10px; height: 10px; }
+.student-calendar-days button.selected i { background: #d3eddb; color: #176f47; }
+.student-event-agenda { margin-top: 8px; }
+.student-event-agenda-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.student-event-agenda-heading h2 { margin: 3px 0 0; color: #1d4633; font-size: 18px; }
+.student-event-agenda-heading > span { color: #718177; font-size: 11px; }
+.student-event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.student-event-card { position: relative; display: grid; align-content: start; gap: 13px; min-width: 0; overflow: hidden; border: 1px solid #dce6de; border-radius: 18px; padding: 20px; background: #fff; box-shadow: 0 12px 32px #153d2410; }
+.student-event-card:hover { border-color: #a9cdb5; transform: translateY(-2px); transition: transform .2s, border-color .2s; }
+.student-event-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 52px; }
+.student-event-card-top span { border-radius: 999px; padding: 4px 8px; background: #e8f5ec; color: #227046; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.student-event-card-top small { color: #748378; font-size: 9px; }
+.student-event-date { position: absolute; top: 18px; right: 18px; display: grid; place-items: center; min-width: 46px; padding: 8px; border: 1px solid #d5e5d9; border-radius: 10px; background: #f4f9f5; color: #24543b; }
+.student-event-date strong { font-size: 19px; line-height: 1; }
+.student-event-date span { font-size: 8px; font-weight: 800; text-transform: uppercase; }
+.student-event-card h2 { padding-right: 40px; color: #173e2d; font-size: 17px; line-height: 1.25; }
+.student-event-card > p { display: -webkit-box; overflow: hidden; color: #64766a; font-size: 12px; line-height: 1.65; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.student-event-card ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.student-event-card li { display: flex; align-items: center; gap: 7px; color: #65766c; font-size: 10px; }
+.student-event-card li svg { flex: 0 0 auto; color: #33805a; }
+.student-event-card .text-link { justify-self: start; margin-top: 2px; }
+.student-event-detail { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; margin-bottom: 20px; border: 1px solid #c9dfcf; border-radius: 18px; padding: 22px; background: linear-gradient(135deg, #edf8ef, #fff); }
+.student-event-detail > button { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #fff; color: #315d42; font-size: 22px; }
+.student-event-detail-date { display: grid; place-items: center; align-content: center; gap: 5px; border-radius: 14px; padding: 20px 10px; background: #19563b; color: #fff; text-align: center; }
+.student-event-detail-date strong { font-size: 15px; }
+.student-event-detail-date span { color: #cde5d5; font-size: 11px; }
+.student-event-detail > div:last-child > span { color: #217149; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.student-event-detail h2 { margin: 5px 0 8px; color: #183e2d; font-size: 22px; }
+.student-event-detail p { color: #53675b; font-size: 13px; line-height: 1.65; white-space: pre-wrap; }
+.student-event-detail dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 16px 0 0; }
+.student-event-detail dl div { min-width: 0; }
+.student-event-detail dt { color: #819087; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.student-event-detail dd { margin: 2px 0 0; color: #294b38; font-size: 11px; }
+.student-events-empty { display: grid; justify-items: center; gap: 7px; border: 1px dashed #cddbd0; border-radius: 18px; padding: 55px 20px; background: #fff; color: #698075; text-align: center; }
+.student-events-empty h2 { color: #274b38; font-size: 17px; }
+.student-events-empty p { font-size: 12px; }
+.dashboard-events-panel .time-chip { min-width: 48px; }
+.student-calendar-legend small { margin-left: auto; color: #78867c; font-size: 9px; }
+.student-calendar-days button:disabled { cursor: default; opacity: 1; }
+.student-calendar-days button:disabled:hover { border-color: transparent; background: transparent; }
+.student-calendar-days button.today:disabled:hover { border-color: #d4a52f; }
+.student-event-modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #092419b8; backdrop-filter: blur(8px); animation: fade-in .16s ease-out; }
+.student-event-modal { width: min(900px, 100%); max-height: min(760px, calc(100dvh - 48px)); overflow: hidden; border: 1px solid #d7e5da; border-radius: 22px; background: #f8fbf8; box-shadow: 0 28px 90px #031b1270; animation: modal-rise .2s ease-out; }
+.student-event-modal > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 22px 24px; border-bottom: 1px solid #dfe8e1; background: #fff; }
+.student-event-modal > header h2 { margin: 3px 0; color: #173e2d; font-size: 22px; }
+.student-event-modal > header p { margin: 0; color: #708076; font-size: 11px; }
+.student-event-modal > header > button { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border: 1px solid #d5e1d8; border-radius: 10px; background: #fff; color: #315d45; }
+.student-event-modal-body { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 420px; max-height: calc(min(760px, 100dvh - 48px) - 105px); }
+.student-event-modal-body > nav { display: grid; align-content: start; gap: 7px; overflow-y: auto; padding: 18px; border-right: 1px solid #dfe8e1; background: #f1f6f2; }
+.student-event-modal-body > nav button { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 10px; padding: 12px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: #50665a; text-align: left; }
+.student-event-modal-body > nav button:hover { background: #fff; }
+.student-event-modal-body > nav button.selected { border-color: #bcd7c4; background: #fff; box-shadow: 0 5px 16px #1a4b2e10; }
+.student-event-modal-body > nav button > span { grid-row: 1 / 3; color: #1f7449; font-size: 10px; font-weight: 800; }
+.student-event-modal-body > nav button strong { overflow: hidden; color: #244b36; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.student-event-modal-body > nav button small { color: #7a887e; font-size: 9px; }
+.student-event-modal-detail { overflow-y: auto; padding: 28px; background: #fff; }
+.student-event-modal-category { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.student-event-modal-category span { border-radius: 999px; padding: 4px 9px; background: #e7f4eb; color: #257047; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.student-event-modal-category small { color: #748378; font-size: 10px; }
+.student-event-modal-detail h3 { margin: 10px 0; color: #183f2d; font-size: 24px; line-height: 1.2; }
+.student-event-modal-detail > p { color: #5d7064; font-size: 13px; line-height: 1.75; white-space: pre-wrap; }
+.student-event-modal-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 22px 0; }
+.student-event-modal-meta > div { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border: 1px solid #dce7df; border-radius: 10px; background: #f7faf7; color: #2c7650; }
+.student-event-modal-meta span { display: grid; gap: 2px; min-width: 0; }
+.student-event-modal-meta small { color: #829087; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.student-event-modal-meta strong { color: #315341; font-size: 10px; line-height: 1.4; }
+.student-event-modal-detail dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; margin: 0; padding-top: 17px; border-top: 1px solid #e4ebe6; }
+.student-event-modal-detail dt { color: #86938b; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.student-event-modal-detail dd { margin: 3px 0 0; color: #365542; font-size: 10px; overflow-wrap: anywhere; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-rise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (max-width: 1100px) { .student-event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1050px) { .student-month-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 850px) { .student-month-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .student-event-filters { grid-template-columns: 1fr; }
+  .student-year-calendar > header { align-items: flex-start; flex-direction: column; }
+  .student-calendar-controls { width: 100%; }
+  .student-calendar-controls select { flex: 1; }
+  .student-calendar-legend { flex-wrap: wrap; }
+  .student-calendar-legend button { width: 100%; margin-left: 0; }
+  .student-calendar-legend small { width: 100%; margin-left: 0; }
+  .student-month-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-calendar-month { padding: 12px 10px; }
+  .student-event-grid { grid-template-columns: 1fr; }
+  .student-event-modal-backdrop { align-items: end; padding: 0; }
+  .student-event-modal { max-height: 92dvh; border-radius: 20px 20px 0 0; }
+  .student-event-modal > header { padding: 18px; }
+  .student-event-modal > header h2 { font-size: 18px; }
+  .student-event-modal-body { grid-template-columns: 1fr; min-height: 0; max-height: calc(92dvh - 98px); }
+  .student-event-modal-body > nav { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); max-height: 180px; border-right: 0; border-bottom: 1px solid #dfe8e1; padding: 12px; }
+  .student-event-modal-detail { padding: 20px 18px 26px; }
+  .student-event-modal-detail h3 { font-size: 20px; }
+  .student-event-modal-meta, .student-event-modal-detail dl { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) { .student-month-grid { grid-template-columns: 1fr; } .student-calendar-days button { font-size: 10px; } }
 .campus-compass-art { position: relative; min-height: 340px; place-items: center; }
 .campus-orbit { position: relative; width: 280px; height: 280px; display: grid; place-items: center; color: #bbebc9; border: 1px solid #a7dcb555; border-radius: 50%; outline: 1px dashed #a7dcb530; outline-offset: 30px; transform: rotate(-15deg); }
 .campus-orbit::after { content: ""; position: absolute; inset: 18px; border: 1px solid #a7dcb525; border-radius: 50%; }
